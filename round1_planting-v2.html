@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Memrise Planting v2 — Round 1 (Level 0 → 3 • LRU + MinGap)</title>
+  <style>
+    :root {
+      --bg: #0F172A;
+      --surface: #1E293B;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --accent: #38BDF8;
+      --green: #4ADE80;
+      --green-bg: rgba(74, 222, 128, 0.14);
+      --red: #F87171;
+      --red-bg: rgba(248, 113, 113, 0.14);
+      --yellow: #FFF275;
+      --mint: #B7E4C7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    .badge-v2 {
+      background: rgba(74, 222, 128, 0.14);
+      color: var(--green);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .title { font-size: 17px; font-weight: 700; }
+
+    .progress-wrap {
+      flex: 1;
+      max-width: 420px;
+      min-width: 200px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .progress-bar {
+      flex: 1;
+      height: 10px;
+      background: #0B1220;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0EA5E9, #38BDF8, #4ADE80);
+      transition: width 0.3s ease;
+    }
+    .progress-text {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      min-width: 48px;
+      text-align: right;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #082F49;
+      padding: 12px 24px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 20px;
+      padding: 24px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 500px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+
+    .stage-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .mode-pill {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 5px 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--yellow);
+      border: 1px solid var(--border);
+    }
+    .mode-pill.learn { color: var(--mint); }
+    .mode-pill.review-err { color: var(--red); background: var(--red-bg); border-color: rgba(248, 113, 113, 0.4); }
+
+    .plant-badge { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+
+    .prompt-box {
+      text-align: center;
+      padding: 24px 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .prompt-word { font-size: 36px; font-weight: 800; color: var(--text); line-height: 1.25; }
+    .prompt-pos { font-size: 14px; color: var(--accent); font-weight: 600; }
+    .prompt-meaning { font-size: 24px; color: var(--mint); font-weight: 600; }
+    .audio-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+    }
+    .audio-btn:hover { background: rgba(56, 189, 248, 0.24); }
+    .audio-btn.large { padding: 18px 32px; font-size: 18px; }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    @media (max-width: 600px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+
+    .option-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      text-align: left;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .option-btn:hover:not(:disabled) { border-color: var(--accent); background: #2D3E57; }
+    .option-key {
+      width: 26px; height: 26px; border-radius: 6px;
+      background: var(--bg); color: var(--muted);
+      font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0; border: 1px solid var(--border);
+    }
+    .option-btn.correct { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+    .option-btn.wrong { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+
+    .footer-bar {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    kbd {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 11px;
+      color: var(--text);
+      font-family: monospace;
+    }
+
+    /* Sidebar */
+    .sidebar { display: flex; flex-direction: column; gap: 16px; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .panel h3 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--accent);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .word-state-list { display: flex; flex-direction: column; gap: 8px; }
+    .word-row {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .word-row.is-active { border-color: rgba(56, 189, 248, 0.55); }
+    .word-row.is-current { border-color: var(--yellow); background: rgba(255, 242, 117, 0.06); }
+    .word-row.is-done { border-color: rgba(74, 222, 128, 0.45); opacity: 0.78; }
+    .word-row-left { display: flex; flex-direction: column; gap: 2px; }
+    .word-row-en { font-weight: 700; color: var(--text); }
+    .word-row-meta { font-size: 11px; color: var(--muted); }
+
+    .dots { display: flex; gap: 4px; align-items: center; }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .dot.filled-r1 { background: var(--green); border-color: var(--green); }
+    .dot.locked-r2 { background: transparent; border: 1px dashed #475569; }
+
+    .log-list {
+      max-height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+    .log-item {
+      background: var(--bg);
+      border-left: 3px solid var(--accent);
+      padding: 6px 8px;
+      border-radius: 4px;
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .log-item.card { border-left-color: var(--mint); color: var(--mint); }
+    .log-item.err { border-left-color: var(--red); color: var(--red); }
+    .log-item.ok { border-left-color: var(--green); }
+
+    .summary-box {
+      text-align: center;
+      padding: 20px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .summary-box h2 { font-size: 26px; color: var(--green); }
+    .summary-box p { color: var(--muted); max-width: 480px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="badge">ROUND 1 / 2</span>
+    <span class="badge-v2">v2 • LRU + minGap=3</span>
+    <span class="title">Planting: Level 0 → 3 (Nhận diện)</span>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="progress-text" id="progressText">0 / 15</span>
+  </div>
+
+  <div class="header-actions">
+    <button class="btn-ghost" onclick="resetSession()">↺ Chạy lại Round 1</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage-card" id="stageCard"></section>
+
+  <aside class="sidebar">
+    <div class="panel">
+      <h3>
+        <span>Trạng thái 5 từ (Working Set)</span>
+        <span style="color:var(--muted); font-size:11px; text-transform:none;">Mục tiêu: Lv 3/6</span>
+      </h3>
+      <div class="word-state-list" id="wordStateList"></div>
+    </div>
+
+    <div class="panel">
+      <h3>
+        <span>Trace thuật toán (Log trực tiếp)</span>
+        <span id="stepCounter" style="color:var(--muted); font-size:11px;">Turn 0</span>
+      </h3>
+      <div class="log-list" id="logList"></div>
+    </div>
+  </aside>
+</main>
+
+<script>
+// ============================================================================
+// 1. DỮ LIỆU 5 TỪ HỌC + TỪ GÂY NHIỄU
+// ============================================================================
+const TARGET_WORDS = [
+  { id: 1, en: "purchase", pos: "n", vi: "sự mua hàng, món hàng" },
+  { id: 2, en: "repair", pos: "v", vi: "sửa chữa" },
+  { id: 3, en: "approach", pos: "v", vi: "tiến đến, tiếp cận" },
+  { id: 4, en: "hand out", pos: "phr v", vi: "phân phát" },
+  { id: 5, en: "fold", pos: "v", vi: "gấp (giấy, quần áo)" }
+];
+
+const EXTRA_DISTRACTORS = [
+  { id: 101, en: "deliver", pos: "v", vi: "giao hàng, phân phối" },
+  { id: 102, en: "inspect", pos: "v", vi: "kiểm tra, thanh tra" },
+  { id: 103, en: "arrange", pos: "v", vi: "sắp xếp, bố trí" },
+  { id: 104, en: "replace", pos: "v", vi: "thay thế" },
+  { id: 105, en: "assemble", pos: "v", vi: "lắp ráp, tập hợp" },
+  { id: 106, en: "adjust", pos: "v", vi: "điều chỉnh" }
+];
+
+// ============================================================================
+// 2. THUẬT TOÁN PLANTING v2 — ROUND 1 (TURN-BASED GAP + LRU SCHEDULER)
+// ============================================================================
+const ROUND1_TARGET_LEVEL = 3;
+const TOTAL_STEPS = TARGET_WORDS.length * ROUND1_TARGET_LEVEL; // 15
+const GAP_AFTER_CARD = 2;    // Sau khi xem thẻ mới -> chèn 1 từ khác trước khi test
+const GAP_AFTER_CORRECT = 3; // Sau khi đúng -> ít nhất 2 câu khác chen giữa (chống A-B-A)
+const GAP_AFTER_WRONG = 2;   // Sau khi sai -> chèn 1 câu đệm rồi hỏi lại
+
+let state = null;
+
+function createInitialState() {
+  return {
+    words: TARGET_WORDS.map(w => ({
+      ...w,
+      level: 0,
+      status: "pending", // 'pending' | 'active' | 'done'
+      lastStep: -99,     // Turn gần nhất từ này xuất hiện (card hoặc quiz)
+      minGap: 0,         // Khoảng cách tối thiểu (turn - lastStep >= minGap)
+      needsRetry: false, // Đánh dấu vừa sai để ưu tiên hỏi lại sau khi đủ minGap
+      wrongCount: 0
+    })),
+    pendingQueue: [0, 1, 2, 3, 4],
+    activeIds: [],
+    introQueue: [],
+    lastWordIdx: null,
+    turn: 0,             // Bộ đếm lượt toàn cục (tăng khi hiện thẻ mới hoặc nộp quiz)
+    progress: 0,
+    currentTask: null,
+    locked: false,
+    logs: []
+  };
+}
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "en-US";
+  utter.rate = 0.92;
+  window.speechSynthesis.speak(utter);
+}
+
+function addLog(text, kind = "") {
+  state.logs.unshift({ turn: state.turn, text, kind });
+}
+
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+// ============================================================================
+// NẠP TỪ CUỐN CHIẾU (PROGRESSIVE INTRODUCTION)
+// ============================================================================
+function maybeIntroduceNewWords() {
+  if (state.pendingQueue.length === 0) return;
+
+  const activeWords = state.activeIds.map(i => state.words[i]);
+  const doneCount = state.words.filter(w => w.status === "done").length;
+
+  // 1) Khởi động theo cặp: nạp 2 từ đầu tiên (purchase, repair)
+  if (state.activeIds.length === 0 && doneCount === 0) {
+    const first = state.pendingQueue.shift();
+    const second = state.pendingQueue.shift();
+    state.words[first].status = "active";
+    state.words[second].status = "active";
+    state.activeIds.push(first, second);
+    state.introQueue.push(first, second);
+    return;
+  }
+
+  // Không nạp thêm nếu vẫn còn từ active đang ở Level 0 (chưa qua câu test đầu tiên)
+  if (activeWords.some(w => w.level === 0)) return;
+
+  // 2) Từ thứ 3 (approach) & thứ 4 (hand out): nạp khi các từ trước đã >= Lv1 & active < 4
+  if (state.pendingQueue.length >= 2 && state.activeIds.length < 4) {
+    const nextIdx = state.pendingQueue.shift();
+    state.words[nextIdx].status = "active";
+    state.activeIds.push(nextIdx);
+    state.introQueue.push(nextIdx);
+    return;
+  }
+
+  // 3) Từ cuối cùng (fold): giữ lại muộn đến khi có >= 2 từ xong Lv3 hoặc active <= 2
+  if (state.pendingQueue.length === 1 && (doneCount >= 2 || state.activeIds.length <= 2)) {
+    const lastIdx = state.pendingQueue.shift();
+    state.words[lastIdx].status = "active";
+    state.activeIds.push(lastIdx);
+    state.introQueue.push(lastIdx);
+  }
+}
+
+// ============================================================================
+// BỘ ĐIỀU PHỐI v2: TURN-GAP + LRU (CHỐNG PING-PONG & CHỐNG NHẢY LEVEL LIÊN TỤC)
+// ============================================================================
+function pickNextWordIdx() {
+  const nextTurn = state.turn + 1;
+
+  // 1) Lọc các từ đã đủ khoảng cách tối thiểu (minGap)
+  let eligible = state.activeIds.filter(i => {
+    const w = state.words[i];
+    return (nextTurn - w.lastStep) >= w.minGap;
+  });
+
+  // Fallback cuối phiên khi chỉ còn 1-2 từ active (không thể đạt gap = 3)
+  if (eligible.length === 0) {
+    eligible = state.activeIds.filter(i => i !== state.lastWordIdx);
+    if (eligible.length === 0) eligible = [...state.activeIds];
+    eligible.sort((a, b) => state.words[a].lastStep - state.words[b].lastStep);
+    return eligible[0];
+  }
+
+  // 2) Ưu tiên từ mới (Level 0) đã đi qua đủ câu đệm sau thẻ giới thiệu
+  const readyNew = eligible.filter(i => state.words[i].level === 0);
+  if (readyNew.length > 0) {
+    readyNew.sort((a, b) => state.words[a].lastStep - state.words[b].lastStep);
+    return readyNew[0];
+  }
+
+  // 3) Ưu tiên từ vừa sai đã đi qua đủ câu đệm (minGap = 2)
+  const readyRetry = eligible.filter(i => state.words[i].needsRetry);
+  if (readyRetry.length > 0) {
+    readyRetry.sort((a, b) => state.words[a].lastStep - state.words[b].lastStep);
+    return readyRetry[0];
+  }
+
+  // 4) Sắp xếp theo LRU (lâu nhất chưa gặp lên đầu), hòa thì ưu tiên level thấp hơn
+  eligible.sort((a, b) => {
+    const stepDiff = state.words[a].lastStep - state.words[b].lastStep;
+    if (stepDiff !== 0) return stepDiff;
+    return state.words[a].level - state.words[b].level;
+  });
+
+  // Chỉ random nhẹ giữa các từ có lastStep chênh nhau <= 1 khi đang có >= 4 từ active
+  if (state.activeIds.length >= 4 && eligible.length >= 2) {
+    const oldest = state.words[eligible[0]].lastStep;
+    const top = eligible.filter(i => state.words[i].lastStep <= oldest + 1);
+    return top[Math.floor(Math.random() * Math.min(2, top.length))];
+  }
+
+  return eligible[0];
+}
+
+// ============================================================================
+// CHỌN DẠNG CÂU HỎI THEO LEVEL (ROUND 1: 0->1, 1->2, 2->3)
+// ============================================================================
+function generateQuizForLevel(wordIdx) {
+  const word = state.words[wordIdx];
+  const poolAll = [...TARGET_WORDS, ...EXTRA_DISTRACTORS].filter(w => w.id !== word.id);
+  const distractors = shuffle(poolAll).slice(0, 3);
+  const options = shuffle([word, ...distractors]);
+
+  let label = "";
+  let promptType = "";
+  let optionField = "";
+
+  if (word.level === 0) {
+    const useAudio = Math.random() < 0.55;
+    label = useAudio ? "âm -> anh" : "việt -> anh";
+    promptType = useAudio ? "audio" : "vi";
+    optionField = "en";
+  } else if (word.level === 1) {
+    const useAudio = Math.random() < 0.35;
+    label = useAudio ? "âm -> việt" : "anh -> việt";
+    promptType = useAudio ? "audio" : "en";
+    optionField = "vi";
+  } else {
+    const useAudio = Math.random() < 0.65;
+    label = useAudio ? "âm -> việt" : "anh -> việt";
+    promptType = useAudio ? "audio" : "en";
+    optionField = "vi";
+  }
+
+  return { label, promptType, optionField, options };
+}
+
+// ============================================================================
+// VÒNG LẶP ĐIỀU PHỐI CHÍNH
+// ============================================================================
+function nextStep() {
+  state.locked = false;
+
+  if (state.progress >= TOTAL_STEPS) {
+    state.currentTask = { type: "finished" };
+    renderAll();
+    return;
+  }
+
+  if (state.introQueue.length === 0) {
+    maybeIntroduceNewWords();
+  }
+
+  // 1) Hiện thẻ từ mới (có tính vào turn + lastStep để chèn 1 câu đệm trước khi test)
+  if (state.introQueue.length > 0) {
+    const wordIdx = state.introQueue.shift();
+    const w = state.words[wordIdx];
+    state.turn += 1;
+    w.lastStep = state.turn;
+    w.minGap = GAP_AFTER_CARD;
+    state.lastWordIdx = wordIdx;
+
+    state.currentTask = { type: "card", wordIdx };
+    addLog(`cho xem từ: ${w.en} (anh -> việt)`, "card");
+    renderAll();
+    speak(w.en);
+    return;
+  }
+
+  // 2) Hỏi trắc nghiệm từ được LRU + minGap chọn
+  const wordIdx = pickNextWordIdx();
+  const quizData = generateQuizForLevel(wordIdx);
+  state.currentTask = { type: "quiz", wordIdx, quizData };
+  renderAll();
+
+  if (quizData.promptType === "audio" || quizData.promptType === "en") {
+    speak(state.words[wordIdx].en);
+  }
+}
+
+function handleOptionClick(optIdx) {
+  if (state.locked || state.currentTask?.type !== "quiz") return;
+  state.locked = true;
+
+  const { wordIdx, quizData } = state.currentTask;
+  const word = state.words[wordIdx];
+  const chosen = quizData.options[optIdx];
+  const isCorrect = chosen.id === word.id;
+
+  const buttons = document.querySelectorAll(".option-btn");
+  buttons.forEach((btn, idx) => {
+    btn.disabled = true;
+    if (quizData.options[idx].id === word.id) btn.classList.add("correct");
+    else if (idx === optIdx) btn.classList.add("wrong");
+  });
+
+  state.turn += 1;
+  const actualGap = word.lastStep > 0 ? (state.turn - word.lastStep) : "new";
+  word.lastStep = state.turn;
+  state.lastWordIdx = wordIdx;
+
+  if (isCorrect) {
+    const oldLv = word.level;
+    word.level += 1;
+    word.minGap = GAP_AFTER_CORRECT;
+    word.needsRetry = false;
+    state.progress += 1;
+    addLog(`${quizData.label} — ${word.en} [Lv ${oldLv}→${word.level} | gap:${actualGap}] ✓`, "ok");
+
+    if (word.level >= ROUND1_TARGET_LEVEL) {
+      word.status = "done";
+      state.activeIds = state.activeIds.filter(i => i !== wordIdx);
+    }
+
+    if (quizData.optionField === "en") speak(word.en);
+    renderSidebar();
+    updateProgress();
+    setTimeout(nextStep, 600);
+  } else {
+    word.wrongCount += 1;
+    word.minGap = GAP_AFTER_WRONG;
+    word.needsRetry = true;
+    addLog(`${quizData.label} — ${word.en} [SAI, giữ Lv ${word.level}] ✗`, "err");
+    renderSidebar();
+
+    setTimeout(() => {
+      state.locked = false;
+      state.currentTask = { type: "review_error", wordIdx };
+      renderAll();
+      speak(word.en);
+    }, 800);
+  }
+}
+
+// ============================================================================
+// RENDER UI
+// ============================================================================
+function updateProgress() {
+  const pct = Math.round((state.progress / TOTAL_STEPS) * 100);
+  document.getElementById("progressFill").style.width = `${pct}%`;
+  document.getElementById("progressText").textContent = `${state.progress} / ${TOTAL_STEPS}`;
+}
+
+function renderPlantDots(level) {
+  let html = '<div class="dots" title="Mức tăng trưởng 0..6">';
+  for (let i = 1; i <= 6; i++) {
+    if (i <= level) html += '<span class="dot filled-r1"></span>';
+    else if (i <= 3) html += '<span class="dot"></span>';
+    else html += '<span class="dot locked-r2"></span>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function renderSidebar() {
+  const list = document.getElementById("wordStateList");
+  const currentIdx = state.currentTask?.wordIdx;
+  const nextTurn = state.turn + 1;
+
+  list.innerHTML = state.words.map((w, idx) => {
+    const isCurr = idx === currentIdx && state.currentTask?.type !== "finished";
+    const cls = w.status === "done"
+      ? "is-done"
+      : (isCurr ? "is-current" : (w.status === "active" ? "is-active" : ""));
+
+    let meta = "";
+    if (w.status === "done") {
+      meta = "Xong Round 1 (3/6)";
+    } else if (w.status === "pending") {
+      meta = "Chờ nạp (Pending)";
+    } else {
+      const wait = Math.max(0, w.minGap - (nextTurn - w.lastStep));
+      meta = `Lv ${w.level}/3 • last:#${w.lastStep > 0 ? w.lastStep : "-"} • chờ:${wait}`;
+      if (w.wrongCount) meta += ` • Sai:${w.wrongCount}`;
+    }
+
+    return `
+      <div class="word-row ${cls}">
+        <div class="word-row-left">
+          <span class="word-row-en">${w.en} <span style="color:var(--muted);font-weight:400">(${w.pos})</span></span>
+          <span class="word-row-meta">${meta}</span>
+        </div>
+        ${renderPlantDots(w.level)}
+      </div>
+    `;
+  }).join("");
+
+  const logEl = document.getElementById("logList");
+  document.getElementById("stepCounter").textContent = `Turn ${state.turn}`;
+  logEl.innerHTML = state.logs.map(l =>
+    `<div class="log-item ${l.kind}">#${l.turn} ${l.text}</div>`
+  ).join("");
+}
+
+function renderStage() {
+  const stage = document.getElementById("stageCard");
+  const task = state.currentTask;
+  if (!task) return;
+
+  if (task.type === "finished") {
+    stage.innerHTML = `
+      <div class="summary-box">
+        <div style="font-size:52px">🌱</div>
+        <h2>Hoàn tất Round 1 (15 / 15)</h2>
+        <p>Cả 5 từ đã đạt <strong>Level 3/6</strong> với giãn cách tối thiểu <code>minGap = 3</code> giữa các lần lên level (không ping-pong, luôn có câu đệm sau mỗi thẻ mới).</p>
+        <p style="color:var(--accent)">Mở file <strong>round2_planting-v2.html</strong> để chạy tiếp Round 2 (Level 3 → 6 Nở hoa).</p>
+        <button class="btn-primary" onclick="resetSession()">Chơi lại Round 1</button>
+      </div>
+    `;
+    return;
+  }
+
+  const word = state.words[task.wordIdx];
+
+  if (task.type === "card" || task.type === "review_error") {
+    const isErr = task.type === "review_error";
+    stage.innerHTML = `
+      <div>
+        <div class="stage-meta">
+          <span class="mode-pill ${isErr ? "review-err" : "learn"}">
+            ${isErr ? "Học lại thẻ sau khi sai (Hỏi lại sau 1 câu đệm)" : "Giới thiệu từ mới (Anh → Việt)"}
+          </span>
+          <div class="plant-badge">Lv ${word.level}/3 ${renderPlantDots(word.level)}</div>
+        </div>
+
+        <div class="prompt-box">
+          <div class="prompt-pos">${word.pos}</div>
+          <div class="prompt-word">${word.en}</div>
+          <div class="prompt-meaning">${word.vi}</div>
+          <button class="audio-btn" onclick="speak('${word.en.replace(/'/g, "\\'")}')">🔊 Nghe phát âm (Ctrl+R)</button>
+        </div>
+      </div>
+
+      <div class="footer-bar">
+        <span>Phím tắt: <kbd>Enter</kbd> tiếp tục • <kbd>Ctrl+R</kbd> nghe lại</span>
+        <button class="btn-primary" onclick="nextStep()">Đã nhớ — Tiếp tục (Enter)</button>
+      </div>
+    `;
+    return;
+  }
+
+  const { quizData } = task;
+  let promptHtml = "";
+  if (quizData.promptType === "audio") {
+    promptHtml = `
+      <button class="audio-btn large" onclick="speak('${word.en.replace(/'/g, "\\'")}')">
+        🔊 Nghe âm thanh (${quizData.label})
+      </button>
+      <div style="font-size:13px; color:var(--muted)">Chọn đáp án đúng theo phát âm vừa nghe</div>
+    `;
+  } else if (quizData.promptType === "vi") {
+    promptHtml = `
+      <div style="font-size:13px; color:var(--muted)">Chọn từ tiếng Anh tương ứng:</div>
+      <div class="prompt-word" style="font-size:30px; color:var(--mint)">${word.vi}</div>
+    `;
+  } else {
+    promptHtml = `
+      <div class="prompt-pos">${word.pos}</div>
+      <div class="prompt-word">${word.en}</div>
+      <button class="audio-btn" onclick="speak('${word.en.replace(/'/g, "\\'")}')">🔊 Nghe lại</button>
+    `;
+  }
+
+  const optionsHtml = quizData.options.map((opt, idx) => `
+    <button class="option-btn" onclick="handleOptionClick(${idx})">
+      <span class="option-key">${idx + 1}</span>
+      <span>${quizData.optionField === "en" ? opt.en : opt.vi}</span>
+    </button>
+  `).join("");
+
+  stage.innerHTML = `
+    <div>
+      <div class="stage-meta">
+        <span class="mode-pill">Trắc nghiệm: ${quizData.label} (Lv ${word.level} → ${word.level + 1})</span>
+        <div class="plant-badge">Lv ${word.level}/3 ${renderPlantDots(word.level)}</div>
+      </div>
+
+      <div class="prompt-box">${promptHtml}</div>
+      <div class="options-grid">${optionsHtml}</div>
+    </div>
+
+    <div class="footer-bar">
+      <span>Phím tắt: <kbd>1</kbd>–<kbd>4</kbd> chọn đáp án • <kbd>Ctrl+R</kbd> nghe lại</span>
+      <span>Active: ${state.activeIds.length} từ • minGap = 3</span>
+    </div>
+  `;
+}
+
+function renderAll() {
+  updateProgress();
+  renderSidebar();
+  renderStage();
+}
+
+function resetSession() {
+  state = createInitialState();
+  nextStep();
+}
+
+window.addEventListener("keydown", (e) => {
+  if (!state || !state.currentTask) return;
+
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r") {
+    e.preventDefault();
+    if (state.currentTask.wordIdx !== undefined) {
+      speak(state.words[state.currentTask.wordIdx].en);
+    }
+    return;
+  }
+
+  if (state.currentTask.type === "card" || state.currentTask.type === "review_error") {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      nextStep();
+    }
+    return;
+  }
+
+  if (state.currentTask.type === "quiz" && !state.locked) {
+    if (["1", "2", "3", "4"].includes(e.key)) {
+      e.preventDefault();
+      handleOptionClick(parseInt(e.key, 10) - 1);
+    }
+  }
+});
+
+resetSession();
+</script>
+</body>
+</html>

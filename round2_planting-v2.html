@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Memrise Planting v2 — Round 2 (Level 3 → 6 • LRU + MinGap)</title>
+  <style>
+    :root {
+      --bg: #0F172A;
+      --surface: #1E293B;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #F1F5F9;
+      --muted: #94A3B8;
+      --accent: #38BDF8;
+      --green: #4ADE80;
+      --green-bg: rgba(74, 222, 128, 0.14);
+      --red: #F87171;
+      --red-bg: rgba(248, 113, 113, 0.14);
+      --yellow: #FFF275;
+      --mint: #B7E4C7;
+      --flower: #F472B6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      background: rgba(244, 114, 182, 0.16);
+      color: var(--flower);
+      border: 1px solid rgba(244, 114, 182, 0.4);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    .badge-v2 {
+      background: rgba(74, 222, 128, 0.14);
+      color: var(--green);
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .title { font-size: 17px; font-weight: 700; }
+
+    .progress-wrap {
+      flex: 1;
+      max-width: 420px;
+      min-width: 200px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .progress-bar {
+      flex: 1;
+      height: 10px;
+      background: #0B1220;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38BDF8, #4ADE80, #F472B6);
+      transition: width 0.3s ease;
+    }
+    .progress-text {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--flower);
+      min-width: 48px;
+      text-align: right;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #082F49;
+      padding: 12px 24px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .btn-primary:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 390px;
+      gap: 20px;
+      padding: 24px;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    @media (max-width: 960px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .stage-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 510px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    }
+
+    .stage-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .mode-pill {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 5px 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--yellow);
+      border: 1px solid var(--border);
+    }
+    .mode-pill.typing { color: var(--flower); border-color: rgba(244, 114, 182, 0.4); background: rgba(244, 114, 182, 0.12); }
+    .mode-pill.review-err { color: var(--red); background: var(--red-bg); border-color: rgba(248, 113, 113, 0.4); }
+
+    .plant-badge { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+
+    .prompt-box {
+      text-align: center;
+      padding: 22px 12px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .prompt-word { font-size: 34px; font-weight: 800; color: var(--text); line-height: 1.25; }
+    .prompt-pos { font-size: 14px; color: var(--accent); font-weight: 600; }
+    .prompt-meaning { font-size: 24px; color: var(--mint); font-weight: 600; }
+
+    .audio-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 14px;
+    }
+    .audio-btn:hover { background: rgba(56, 189, 248, 0.24); }
+    .audio-btn.large { padding: 16px 28px; font-size: 17px; }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    @media (max-width: 600px) {
+      .options-grid { grid-template-columns: 1fr; }
+    }
+    .option-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      text-align: left;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .option-btn:hover:not(:disabled) { border-color: var(--accent); background: #2D3E57; }
+    .option-key {
+      width: 26px; height: 26px; border-radius: 6px;
+      background: var(--bg); color: var(--muted);
+      font-size: 12px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0; border: 1px solid var(--border);
+    }
+    .option-btn.correct { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+    .option-btn.wrong { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+
+    .typing-wrap {
+      width: 100%;
+      max-width: 480px;
+      margin: 12px auto 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .typing-row { display: flex; gap: 10px; }
+    .typing-input {
+      flex: 1;
+      background: var(--bg);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      font-size: 20px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .typing-input:focus { border-color: var(--accent); }
+    .typing-input.correct { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+    .typing-input.wrong { border-color: var(--red); background: var(--red-bg); color: var(--red); }
+
+    .hint-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .hint-preview {
+      font-family: ui-monospace, monospace;
+      color: var(--yellow);
+      letter-spacing: 2px;
+      font-size: 15px;
+    }
+
+    .err-diff {
+      background: var(--bg);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .err-diff strong { color: var(--red); text-decoration: line-through; }
+
+    .footer-bar {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    kbd {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 6px;
+      font-size: 11px;
+      color: var(--text);
+      font-family: monospace;
+    }
+
+    /* Sidebar */
+    .sidebar { display: flex; flex-direction: column; gap: 16px; }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .panel h3 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--accent);
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .word-state-list { display: flex; flex-direction: column; gap: 8px; }
+    .word-row {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .word-row.is-active { border-color: rgba(56, 189, 248, 0.55); }
+    .word-row.is-current { border-color: var(--yellow); background: rgba(255, 242, 117, 0.06); }
+    .word-row.is-bloomed { border-color: rgba(244, 114, 182, 0.65); background: rgba(244, 114, 182, 0.06); opacity: 0.85; }
+    .word-row-left { display: flex; flex-direction: column; gap: 2px; }
+    .word-row-en { font-weight: 700; color: var(--text); }
+    .word-row-meta { font-size: 11px; color: var(--muted); }
+
+    .dots { display: flex; gap: 4px; align-items: center; }
+    .dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .dot.filled-r1 { background: #22C55E; border-color: #22C55E; opacity: 0.65; }
+    .dot.filled-r2 { background: var(--accent); border-color: var(--accent); }
+    .dot.bloom { background: var(--flower); border-color: var(--flower); }
+
+    .log-list {
+      max-height: 300px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+    }
+    .log-item {
+      background: var(--bg);
+      border-left: 3px solid var(--accent);
+      padding: 6px 8px;
+      border-radius: 4px;
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .log-item.bloom { border-left-color: var(--flower); color: var(--flower); }
+    .log-item.err { border-left-color: var(--red); color: var(--red); }
+    .log-item.ok { border-left-color: var(--green); }
+
+    .summary-box {
+      text-align: center;
+      padding: 20px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+    .summary-box h2 { font-size: 26px; color: var(--flower); }
+    .summary-box p { color: var(--muted); max-width: 480px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span class="badge">ROUND 2 / 2</span>
+    <span class="badge-v2">v2 • WorkingSet=4 • LRU + minGap=3</span>
+    <span class="title">Planting: Level 3 → 6 (Active Recall & Nở hoa)</span>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="progress-text" id="progressText">0 / 15</span>
+  </div>
+
+  <div class="header-actions">
+    <button class="btn-ghost" onclick="resetSession()">↺ Chạy lại Round 2</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage-card" id="stageCard"></section>
+
+  <aside class="sidebar">
+    <div class="panel">
+      <h3>
+        <span>Trạng thái 5 từ (Working Set = 4)</span>
+        <span id="learnedCount" style="color:var(--flower); font-size:11px; text-transform:none;">0/5 nở hoa</span>
+      </h3>
+      <div class="word-state-list" id="wordStateList"></div>
+    </div>
+
+    <div class="panel">
+      <h3>
+        <span>Trace thuật toán (Log trực tiếp)</span>
+        <span id="stepCounter" style="color:var(--muted); font-size:11px;">Turn 0</span>
+      </h3>
+      <div class="log-list" id="logList"></div>
+    </div>
+  </aside>
+</main>
+
+<script>
+// ============================================================================
+// 1. DỮ LIỆU 5 TỪ ĐÃ HOÀN TẤT ROUND 1 (BẮT ĐẦU TỪ LEVEL 3)
+// ============================================================================
+const TARGET_WORDS = [
+  { id: 1, en: "purchase", pos: "n", vi: "sự mua hàng, món hàng" },
+  { id: 2, en: "repair", pos: "v", vi: "sửa chữa" },
+  { id: 3, en: "approach", pos: "v", vi: "tiến đến, tiếp cận" },
+  { id: 4, en: "hand out", pos: "phr v", vi: "phân phát" },
+  { id: 5, en: "fold", pos: "v", vi: "gấp (giấy, quần áo)" }
+];
+
+const EXTRA_DISTRACTORS = [
+  { id: 101, en: "deliver", pos: "v", vi: "giao hàng, phân phối" },
+  { id: 102, en: "inspect", pos: "v", vi: "kiểm tra, thanh tra" },
+  { id: 103, en: "arrange", pos: "v", vi: "sắp xếp, bố trí" },
+  { id: 104, en: "replace", pos: "v", vi: "thay thế" },
+  { id: 105, en: "assemble", pos: "v", vi: "lắp ráp, tập hợp" },
+  { id: 106, en: "adjust", pos: "v", vi: "điều chỉnh" }
+];
+
+// ============================================================================
+// 2. THUẬT TOÁN PLANTING v2 — ROUND 2 (WORKING SET = 4 + LRU + MINGAP = 3)
+// ============================================================================
+const START_LEVEL = 3;
+const TARGET_LEVEL = 6;
+const MAX_ACTIVE_R2 = 4;     // 4 từ xoay vòng + 1 từ pending -> giãn cách rộng & random tự nhiên
+const GAP_AFTER_CORRECT = 3; // Bắt buộc >= 2 câu khác chen giữa khi trả lời đúng (cấm A-B-A)
+const GAP_AFTER_WRONG = 2;   // Trả lời sai -> hỏi lại sau 1 câu đệm
+const TOTAL_STEPS = TARGET_WORDS.length * (TARGET_LEVEL - START_LEVEL); // 15
+
+let state = null;
+
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function createInitialState() {
+  const order = shuffle([0, 1, 2, 3, 4]);
+  const initialActive = order.slice(0, MAX_ACTIVE_R2);
+  const initialPending = order.slice(MAX_ACTIVE_R2);
+
+  const words = TARGET_WORDS.map((w, idx) => ({
+    ...w,
+    level: START_LEVEL,
+    status: initialActive.includes(idx) ? "active" : "pending",
+    lastStep: -99,
+    minGap: 0,
+    needsRetry: false,
+    wrongCount: 0
+  }));
+
+  return {
+    words,
+    activeIds: initialActive,
+    pendingQueue: initialPending,
+    lastWordIdx: null,
+    turn: 0,
+    progress: 0,
+    bloomedCount: 0,
+    currentTask: null,
+    hintLen: 0,
+    locked: false,
+    logs: []
+  };
+}
+
+function speak(text) {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "en-US";
+  utter.rate = 0.92;
+  window.speechSynthesis.speak(utter);
+}
+
+function addLog(text, kind = "") {
+  state.logs.unshift({ turn: state.turn, text, kind });
+}
+
+// ============================================================================
+// NẠP THẾ SLOT KHI CÓ TỪ NỞ HOA
+// ============================================================================
+function refillActiveSlot() {
+  while (state.activeIds.length < MAX_ACTIVE_R2 && state.pendingQueue.length > 0) {
+    const nextIdx = state.pendingQueue.shift();
+    const w = state.words[nextIdx];
+    w.status = "active";
+    w.lastStep = -99; // Chưa từng hỏi ở Round 2 -> ưu tiên vào vòng quay sớm
+    w.minGap = 0;
+    state.activeIds.push(nextIdx);
+    addLog(`+ Kéo "${w.en}" từ pending vào Working Set`, "");
+  }
+}
+
+// ============================================================================
+// BỘ ĐIỀU PHỐI v2: TURN-GAP + LRU (KHÔNG PING-PONG A->B->A)
+// ============================================================================
+function pickNextWordIdx() {
+  const nextTurn = state.turn + 1;
+
+  // 1) Chỉ xét các từ đã đủ minGap
+  let eligible = state.activeIds.filter(i => {
+    const w = state.words[i];
+    return (nextTurn - w.lastStep) >= w.minGap;
+  });
+
+  // Fallback cuối phiên khi chỉ còn 1-2 từ chưa nở hoa
+  if (eligible.length === 0) {
+    eligible = state.activeIds.filter(i => i !== state.lastWordIdx);
+    if (eligible.length === 0) eligible = [...state.activeIds];
+    eligible.sort((a, b) => state.words[a].lastStep - state.words[b].lastStep);
+    return eligible[0];
+  }
+
+  // 2) Ưu tiên từ vừa trả lời sai sau khi đã qua 1 câu đệm (minGap = 2)
+  const readyRetry = eligible.filter(i => state.words[i].needsRetry);
+  if (readyRetry.length > 0) {
+    readyRetry.sort((a, b) => state.words[a].lastStep - state.words[b].lastStep);
+    return readyRetry[0];
+  }
+
+  // 3) Ưu tiên từ lâu nhất chưa gặp (LRU), bằng nhau thì ưu tiên level thấp hơn
+  eligible.sort((a, b) => {
+    const stepDiff = state.words[a].lastStep - state.words[b].lastStep;
+    if (stepDiff !== 0) return stepDiff;
+    return state.words[a].level - state.words[b].level;
+  });
+
+  // Nếu có nhiều từ chưa từng hỏi (lastStep = -99), lấy từ đầu tiên đã được shuffle sẵn
+  const oldest = state.words[eligible[0]].lastStep;
+  if (oldest < 0) return eligible[0];
+
+  // Random nhẹ giữa các từ chênh nhau <= 1 turn (khi active >= 4) để tránh xoay vòng quá cứng
+  if (state.activeIds.length >= 4 && eligible.length >= 2) {
+    const top = eligible.filter(i => state.words[i].lastStep <= oldest + 1);
+    return top[Math.floor(Math.random() * Math.min(2, top.length))];
+  }
+
+  return eligible[0];
+}
+
+// ============================================================================
+// CHỌN DẠNG CÂU HỎI ROUND 2 (3->4, 4->5, 5->6)
+// ============================================================================
+function generateQuizForRound2(wordIdx) {
+  const word = state.words[wordIdx];
+  const poolAll = [...TARGET_WORDS, ...EXTRA_DISTRACTORS].filter(w => w.id !== word.id);
+  const distractors = shuffle(poolAll).slice(0, 3);
+  const options = shuffle([word, ...distractors]);
+
+  if (word.level === 3) {
+    return {
+      kind: "mc",
+      label: "việt -> anh (MC)",
+      promptType: "vi",
+      optionField: "en",
+      options
+    };
+  }
+
+  if (word.level === 4) {
+    const doTyping = Math.random() < 0.6;
+    if (doTyping) {
+      const useAudio = Math.random() < 0.35;
+      return {
+        kind: "typing",
+        label: useAudio ? "âm -> anh (Gõ)" : "việt -> anh (Gõ)",
+        promptType: useAudio ? "audio" : "vi"
+      };
+    } else {
+      return {
+        kind: "mc",
+        label: "anh -> việt (MC)",
+        promptType: "en",
+        optionField: "vi",
+        options
+      };
+    }
+  }
+
+  return {
+    kind: "typing",
+    label: "việt -> anh (Gõ chốt hoa 🌸)",
+    promptType: "vi"
+  };
+}
+
+// ============================================================================
+// VÒNG LẶP ĐIỀU PHỐI CHÍNH
+// ============================================================================
+function nextStep() {
+  state.locked = false;
+  state.hintLen = 0;
+
+  if (state.progress >= TOTAL_STEPS) {
+    state.currentTask = { type: "finished" };
+    renderAll();
+    return;
+  }
+
+  refillActiveSlot();
+
+  const wordIdx = pickNextWordIdx();
+  const quizData = generateQuizForRound2(wordIdx);
+  state.currentTask = { type: "quiz", wordIdx, quizData };
+  renderAll();
+
+  if (quizData.promptType === "audio" || quizData.promptType === "en") {
+    speak(state.words[wordIdx].en);
+  }
+  if (quizData.kind === "typing") {
+    const inp = document.getElementById("typingInput");
+    if (inp) inp.focus();
+  }
+}
+
+function normalizeAnswer(str) {
+  return str.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function handleResult(isCorrect, userTyped = null) {
+  const { wordIdx, quizData } = state.currentTask;
+  const word = state.words[wordIdx];
+
+  state.turn += 1;
+  const actualGap = word.lastStep > 0 ? (state.turn - word.lastStep) : "first";
+  word.lastStep = state.turn;
+  state.lastWordIdx = wordIdx;
+
+  if (isCorrect) {
+    const oldLv = word.level;
+    word.level += 1;
+    word.minGap = GAP_AFTER_CORRECT;
+    word.needsRetry = false;
+    state.progress += 1;
+
+    if (word.level >= TARGET_LEVEL) {
+      word.status = "bloomed";
+      state.bloomedCount += 1;
+      state.activeIds = state.activeIds.filter(i => i !== wordIdx);
+      addLog(`${quizData.label} — ${word.en} [Lv ${oldLv}→6 NỞ HOA 🌸 | gap:${actualGap}]`, "bloom");
+    } else {
+      addLog(`${quizData.label} — ${word.en} [Lv ${oldLv}→${word.level} | gap:${actualGap}] ✓`, "ok");
+    }
+
+    speak(word.en);
+    renderSidebar();
+    updateProgress();
+    setTimeout(nextStep, 650);
+  } else {
+    word.wrongCount += 1;
+    word.minGap = GAP_AFTER_WRONG;
+    word.needsRetry = true;
+    addLog(`${quizData.label} — ${word.en} [SAI, giữ Lv ${word.level}] ✗`, "err");
+    renderSidebar();
+
+    setTimeout(() => {
+      state.locked = false;
+      state.currentTask = { type: "review_error", wordIdx, userTyped };
+      renderAll();
+      speak(word.en);
+    }, 800);
+  }
+}
+
+function handleOptionClick(optIdx) {
+  if (state.locked || state.currentTask?.type !== "quiz") return;
+  state.locked = true;
+
+  const { wordIdx, quizData } = state.currentTask;
+  const word = state.words[wordIdx];
+  const chosen = quizData.options[optIdx];
+  const isCorrect = chosen.id === word.id;
+
+  const buttons = document.querySelectorAll(".option-btn");
+  buttons.forEach((btn, idx) => {
+    btn.disabled = true;
+    if (quizData.options[idx].id === word.id) btn.classList.add("correct");
+    else if (idx === optIdx) btn.classList.add("wrong");
+  });
+
+  handleResult(isCorrect, null);
+}
+
+function handleTypingSubmit(e) {
+  if (e) e.preventDefault();
+  if (state.locked || state.currentTask?.type !== "quiz") return;
+
+  const inp = document.getElementById("typingInput");
+  if (!inp) return;
+  const val = inp.value;
+  if (!val.trim()) return;
+
+  state.locked = true;
+  const word = state.words[state.currentTask.wordIdx];
+  const isCorrect = normalizeAnswer(val) === normalizeAnswer(word.en);
+
+  inp.disabled = true;
+  inp.classList.add(isCorrect ? "correct" : "wrong");
+
+  handleResult(isCorrect, val.trim());
+}
+
+function showNextHint() {
+  if (state.locked || state.currentTask?.type !== "quiz") return;
+  const word = state.words[state.currentTask.wordIdx];
+  state.hintLen = Math.min(word.en.length, state.hintLen + 1);
+  const preview = word.en.split("").map((ch, idx) => {
+    if (ch === " ") return " ";
+    return idx < state.hintLen ? ch : "_";
+  }).join("");
+  const el = document.getElementById("hintPreview");
+  if (el) el.textContent = preview;
+  const inp = document.getElementById("typingInput");
+  if (inp) inp.focus();
+}
+
+// ============================================================================
+// RENDER UI
+// ============================================================================
+function updateProgress() {
+  const pct = Math.round((state.progress / TOTAL_STEPS) * 100);
+  document.getElementById("progressFill").style.width = `${pct}%`;
+  document.getElementById("progressText").textContent = `${state.progress} / ${TOTAL_STEPS}`;
+  document.getElementById("learnedCount").textContent = `${state.bloomedCount}/5 nở hoa`;
+}
+
+function renderPlantDots(level) {
+  let html = '<div class="dots" title="Mức tăng trưởng 3..6">';
+  for (let i = 1; i <= 6; i++) {
+    if (level >= 6) html += '<span class="dot bloom"></span>';
+    else if (i <= 3) html += '<span class="dot filled-r1"></span>';
+    else if (i <= level) html += '<span class="dot filled-r2"></span>';
+    else html += '<span class="dot"></span>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function renderSidebar() {
+  const list = document.getElementById("wordStateList");
+  const currentIdx = state.currentTask?.wordIdx;
+  const nextTurn = state.turn + 1;
+
+  list.innerHTML = state.words.map((w, idx) => {
+    const isCurr = idx === currentIdx && state.currentTask?.type !== "finished";
+    const cls = w.status === "bloomed"
+      ? "is-bloomed"
+      : (isCurr ? "is-current" : (w.status === "active" ? "is-active" : ""));
+
+    let meta = "";
+    if (w.status === "bloomed") {
+      meta = "🌸 Đã nở hoa (6/6)";
+    } else if (w.status === "pending") {
+      meta = "Pending (chờ slot)";
+    } else {
+      const wait = Math.max(0, w.minGap - (nextTurn - w.lastStep));
+      meta = `Lv ${w.level}/6 • last:#${w.lastStep > 0 ? w.lastStep : "-"} • chờ:${wait}`;
+      if (w.wrongCount) meta += ` • Sai:${w.wrongCount}`;
+    }
+
+    return `
+      <div class="word-row ${cls}">
+        <div class="word-row-left">
+          <span class="word-row-en">${w.en} <span style="color:var(--muted);font-weight:400">(${w.pos})</span></span>
+          <span class="word-row-meta">${meta}</span>
+        </div>
+        ${renderPlantDots(w.level)}
+      </div>
+    `;
+  }).join("");
+
+  const logEl = document.getElementById("logList");
+  document.getElementById("stepCounter").textContent = `Turn ${state.turn}`;
+  logEl.innerHTML = state.logs.map(l =>
+    `<div class="log-item ${l.kind}">#${l.turn} ${l.text}</div>`
+  ).join("");
+}
+
+function renderStage() {
+  const stage = document.getElementById("stageCard");
+  const task = state.currentTask;
+  if (!task) return;
+
+  if (task.type === "finished") {
+    stage.innerHTML = `
+      <div class="summary-box">
+        <div style="font-size:56px">🌸</div>
+        <h2>Hoàn tất Round 2 (15 / 15) — 5/5 từ đã nở hoa!</h2>
+        <p>Tất cả 5 từ đã lên <strong>Level 6</strong> với cơ chế giãn cách <code>minGap = 3</code> + ưu tiên <strong>LRU</strong>. Bạn có thể kiểm tra cột <code>gap:</code> trong panel Trace bên phải để thấy không có từ nào bị hỏi lặp lại liên tiếp hay ping-pong.</p>
+        <button class="btn-primary" onclick="resetSession()">Chơi lại Round 2</button>
+      </div>
+    `;
+    return;
+  }
+
+  const word = state.words[task.wordIdx];
+
+  if (task.type === "review_error") {
+    stage.innerHTML = `
+      <div>
+        <div class="stage-meta">
+          <span class="mode-pill review-err">Trả lời sai — Xem lại thẻ (Giữ nguyên Lv ${word.level}, hỏi lại sau 1 câu đệm)</span>
+          <div class="plant-badge">Lv ${word.level}/6 ${renderPlantDots(word.level)}</div>
+        </div>
+
+        <div class="prompt-box">
+          ${task.userTyped ? `<div class="err-diff">Bạn đã gõ: <strong>${task.userTyped}</strong></div>` : ""}
+          <div class="prompt-pos">${word.pos}</div>
+          <div class="prompt-word" style="color:var(--green)">${word.en}</div>
+          <div class="prompt-meaning">${word.vi}</div>
+          <button class="audio-btn" onclick="speak('${word.en.replace(/'/g, "\\'")}')">🔊 Nghe phát âm (Ctrl+R)</button>
+        </div>
+      </div>
+
+      <div class="footer-bar">
+        <span>Phím tắt: <kbd>Enter</kbd> tiếp tục • <kbd>Ctrl+R</kbd> nghe lại</span>
+        <button class="btn-primary" onclick="nextStep()">Tiếp tục (Enter)</button>
+      </div>
+    `;
+    return;
+  }
+
+  const { quizData } = task;
+
+  if (quizData.kind === "mc") {
+    let promptHtml = "";
+    if (quizData.promptType === "vi") {
+      promptHtml = `
+        <div style="font-size:13px; color:var(--muted)">Chọn từ tiếng Anh tương ứng:</div>
+        <div class="prompt-word" style="font-size:30px; color:var(--mint)">${word.vi}</div>
+      `;
+    } else {
+      promptHtml = `
+        <div class="prompt-pos">${word.pos}</div>
+        <div class="prompt-word">${word.en}</div>
+        <button class="audio-btn" onclick="speak('${word.en.replace(/'/g, "\\'")}')">🔊 Nghe lại</button>
+      `;
+    }
+
+    const optionsHtml = quizData.options.map((opt, idx) => `
+      <button class="option-btn" onclick="handleOptionClick(${idx})">
+        <span class="option-key">${idx + 1}</span>
+        <span>${quizData.optionField === "en" ? opt.en : opt.vi}</span>
+      </button>
+    `).join("");
+
+    stage.innerHTML = `
+      <div>
+        <div class="stage-meta">
+          <span class="mode-pill">Trắc nghiệm: ${quizData.label} (Lv ${word.level} → ${word.level + 1})</span>
+          <div class="plant-badge">Lv ${word.level}/6 ${renderPlantDots(word.level)}</div>
+        </div>
+
+        <div class="prompt-box">${promptHtml}</div>
+        <div class="options-grid">${optionsHtml}</div>
+      </div>
+
+      <div class="footer-bar">
+        <span>Phím tắt: <kbd>1</kbd>–<kbd>4</kbd> chọn đáp án • <kbd>Ctrl+R</kbd> nghe lại</span>
+        <span>Active: ${state.activeIds.length} từ • minGap = 3</span>
+      </div>
+    `;
+    return;
+  }
+
+  const promptHtml = quizData.promptType === "audio"
+    ? `
+      <button class="audio-btn large" onclick="speak('${word.en.replace(/'/g, "\\'")}')">
+        🔊 Nghe và gõ lại từ tiếng Anh
+      </button>
+      <div style="font-size:13px; color:var(--muted)">(${word.pos}) — Gợi ý nghĩa: ${word.vi}</div>
+    `
+    : `
+      <div style="font-size:13px; color:var(--muted)">Gõ từ tiếng Anh (${word.pos}):</div>
+      <div class="prompt-word" style="font-size:30px; color:var(--mint)">${word.vi}</div>
+    `;
+
+  stage.innerHTML = `
+    <div>
+      <div class="stage-meta">
+        <span class="mode-pill typing">Gõ từ: ${quizData.label} (Lv ${word.level} → ${word.level + 1})</span>
+        <div class="plant-badge">Lv ${word.level}/6 ${renderPlantDots(word.level)}</div>
+      </div>
+
+      <div class="prompt-box">
+        ${promptHtml}
+        <form class="typing-wrap" onsubmit="handleTypingSubmit(event)">
+          <div class="typing-row">
+            <input
+              id="typingInput"
+              class="typing-input"
+              type="text"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              placeholder="Gõ từ tiếng Anh rồi nhấn Enter..."
+            />
+            <button type="submit" class="btn-primary">Kiểm tra</button>
+          </div>
+          <div class="hint-bar">
+            <button type="button" class="btn-ghost" onclick="showNextHint()">💡 Gợi ý 1 chữ cái</button>
+            <span class="hint-preview" id="hintPreview"></span>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <div class="footer-bar">
+      <span>Phím tắt: <kbd>Enter</kbd> nộp bài • <kbd>Ctrl+R</kbd> nghe phát âm</span>
+      <span>Active: ${state.activeIds.length} từ • minGap = 3</span>
+    </div>
+  `;
+}
+
+function renderAll() {
+  updateProgress();
+  renderSidebar();
+  renderStage();
+}
+
+function resetSession() {
+  state = createInitialState();
+  addLog(`Khởi tạo Working Set (${MAX_ACTIVE_R2} từ): ${state.activeIds.map(i => state.words[i].en).join(", ")}`, "");
+  nextStep();
+}
+
+window.addEventListener("keydown", (e) => {
+  if (!state || !state.currentTask) return;
+
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "r") {
+    e.preventDefault();
+    if (state.currentTask.wordIdx !== undefined) {
+      speak(state.words[state.currentTask.wordIdx].en);
+    }
+    return;
+  }
+
+  if (state.currentTask.type === "review_error") {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      nextStep();
+    }
+    return;
+  }
+
+  if (state.currentTask.type === "quiz" && state.currentTask.quizData.kind === "mc" && !state.locked) {
+    if (["1", "2", "3", "4"].includes(e.key)) {
+      e.preventDefault();
+      handleOptionClick(parseInt(e.key, 10) - 1);
+    }
+  }
+});
+
+resetSession();
+</script>
+</body>
+</html>
