@@ -53,6 +53,27 @@ class LibraryController {
   @PostMapping("/pots/{id}/speed")
   void score(
       @SessionAttribute Account account, @PathVariable long id, @Valid @RequestBody Score score) {
-    library.score(account.id(), id, score.score());
+    library.score(account.id(), id, score);
+  }
+
+  @PostMapping("/pots/{id}/wither-date")
+  void reschedule(
+      @SessionAttribute Account account, @PathVariable long id, @Valid @RequestBody WitherDate date) {
+    library.reschedule(account.id(), id, date.nextWitherAt());
+  }
+
+  @PostMapping("/pots/{id}/delete")
+  void delete(@SessionAttribute Account account, @PathVariable long id) {
+    library.deletePot(account.id(), id);
+  }
+
+  @PostMapping("/pots/{id}/title")
+  void rename(@SessionAttribute Account account, @PathVariable long id, @Valid @RequestBody Title title) {
+    library.rename(account.id(), id, title);
+  }
+
+  @PostMapping("/words/{id}/synonyms")
+  void synonyms(@SessionAttribute Account account, @PathVariable long id, @Valid @RequestBody Synonyms data) {
+    library.synonyms(account.id(), id, data.synonyms());
   }
 }

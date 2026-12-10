@@ -340,82 +340,6 @@ button:disabled:not(.right, .wrong, .muted) {
   width: 99px;
   height: 100px;
 }
-.plant i {
-  display: block;
-  position: absolute;
-}
-.plant .clay {
-  background: linear-gradient(90deg, #bc6440 0 51%, #ae533b 51%);
-  width: 57%;
-  height: 32%;
-  bottom: 3%;
-  left: 21%;
-  clip-path: polygon(0 0, 100% 0, 84% 100%, 16% 100%);
-  border-radius: 0 0 12% 12%;
-}
-.plant .rim {
-  width: 65%;
-  height: 9%;
-  background: #d27e53;
-  left: 17%;
-  bottom: 31%;
-  border-radius: 5%;
-}
-.plant .soil {
-  width: 62%;
-  height: 5%;
-  left: 19%;
-  bottom: 38%;
-  background: #674634;
-  border-radius: 50%;
-}
-.stem {
-  height: 43%;
-  width: 3%;
-  background: #395f43;
-  bottom: 39%;
-  left: 49%;
-  transform: rotate(4deg);
-}
-.leaf {
-  background: #57845b;
-  border-radius: 0 90% 0 90%;
-  width: 29%;
-  height: 15%;
-  bottom: 51%;
-  left: 22%;
-  transform: rotate(10deg);
-}
-.leaf.second {
-  background: #3d6d53;
-  transform: scaleX(-1) rotate(18deg);
-  left: 50%;
-  bottom: 61%;
-}
-.flower {
-  color: #fff1cf;
-  font-size: 1.9em;
-  line-height: 1;
-  left: 36%;
-  bottom: 68%;
-  text-shadow: 1px 2px #cf863c;
-}
-.print .flower {
-  font-size: 86px;
-}
-.stage-1 .stem {
-  height: 18%;
-}
-.stage-1 .leaf {
-  width: 19%;
-  height: 10%;
-  bottom: 44%;
-  left: 32%;
-}
-.stage-1 .leaf.second {
-  left: 50%;
-  bottom: 48%;
-}
 .learnbar {
   padding: 24px;
   background: #fff;
@@ -426,12 +350,43 @@ button:disabled:not(.right, .wrong, .muted) {
 .learnbar > div:first-child {
   min-width: 190px;
 }
+.wither-editor summary {
+  cursor: pointer;
+  color: #395f43;
+  font-weight: 600;
+}
+.wither-editor form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+.wither-editor label {
+  display: grid;
+  gap: 6px;
+}
 .word-table {
   border-block: 1px solid #d6d5ca;
 }
+.word-table .word-head {
+  color: #52604c;
+  background: #f4f3eb;
+  font-size: .84rem;
+}
+.word-table .synonym-cell {
+  text-align: left;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 4px 0;
+  color: inherit;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
 .word-table > div {
   display: grid;
-  grid-template-columns: 1fr 1.4fr 30px;
+  grid-template-columns: minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) 30px;
   gap: 12px;
   align-items: center;
   padding: 15px 10px;
@@ -1070,7 +1025,7 @@ button:disabled:not(.right, .wrong, .muted) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .word-table > div {
-    grid-template-columns: 0.9fr 1.1fr 18px;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 18px;
   }
   .study-meter {
     margin-bottom: 20px;
@@ -1129,7 +1084,7 @@ button:disabled:not(.right, .wrong, .muted) {
   filter: grayscale(1) brightness(0) invert(1);
 }
 .entry {
-  grid-template-columns: 1.05fr 0.5fr 1.35fr 1.1fr auto;
+  grid-template-columns: 1.05fr 0.5fr 1.35fr 1fr 1fr auto;
 }
 .entry input {
   padding: 10px 7px;
@@ -1157,3 +1112,67 @@ button:disabled:not(.right, .wrong, .muted) {
     margin-top: 16px;
   }
 }
+
+.pot-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(8px, 1.6vw, 16px);
+  background: #fcfaf3;
+  padding: 12px 6px;
+}
+.pot-card {
+  position: relative;
+  min-width: 0;
+  min-height: 252px;
+  background: white;
+  border: 1px solid #efeeeb;
+  border-radius: 12px;
+  box-shadow: 0 2px 3px #44332022;
+  text-align: center;
+  color: #40352f;
+}
+.pot-link {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 12px 5px 0;
+  text-decoration: none;
+  color: inherit;
+}
+.pot-link::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  width: 55%;
+  max-width: 80px;
+  height: 94px;
+  background: #f7f7f7;
+  border-radius: 10px 10px 0 0;
+}
+.pot-index { position: relative; color: #dce0e3; font: 900 21px/28px system-ui; }
+.pot-card .plant { width: min(100%, 112px); height: 115px; margin-top: 6px; }
+.pot-status { min-height: 42px; display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: 3px; gap: 3px; font-size: 11px; }
+.pot-status progress { width: 66px; height: 6px; border: 0; border-radius: 9px; overflow: hidden; accent-color: #83ba35; background: #e5e5e5; }
+.pot-status progress::-webkit-progress-bar { background: #e5e5e5; }
+.pot-status progress::-webkit-progress-value { background: #83ba35; }
+.pot-status .bloomed { color: #528805; }
+.pot-status .wilted { color: #b83226; }
+.pot-status small { color: #746e69; font-size: 10px; }
+.pot-status em { color: #a46307; font-size: 10px; font-style: normal; }
+.pot-tools { position: absolute; top: 9px; right: 8px; display: grid; gap: 6px; }
+.pot-tools button, .pot-edit-title { display: grid; place-items: center; padding: 0; }
+.pot-tools button { border: 1px solid #dfedf5; border-radius: 50%; background: white; color: #149ed7; width: 28px; height: 28px; box-shadow: 0 2px 4px #43301c1a; }
+.pot-tools button + button { color: #de3935; border-color: #f4dfdb; }
+.pot-tools svg { width: 13px; height: 13px; }
+.pot-edit-title { display: inline-grid; vertical-align: middle; color: #999; background: transparent; border: 0; box-shadow: none; width: 22px; height: 24px; }
+.pot-edit-title svg { width: 12px; }
+.pot-card-title { display:flex; justify-content:center; align-items:baseline; gap:2px; margin: 4px 6px 16px; }
+.pot-card-title a { color:inherit; text-decoration:none; font-size:14px; font-weight:800; overflow-wrap:anywhere; }
+.garden-dialog { width: min(390px, 90vw); border:1px solid #d9d6ca; border-radius:14px; padding:24px; color:inherit; }
+.garden-dialog::backdrop { background: #1a211e66; }
+.garden-dialog h2 { margin:0 0 15px; }
+.garden-dialog label { display:grid; gap:6px; }
+.garden-dialog .actions { justify-content:flex-end; margin-top:20px; }
+.garden-dialog .danger { background:#bb3530; color:white; }
+@media(max-width:630px) { .pot-grid { grid-template-columns: repeat(3,minmax(0,1fr)); } }
+@media(max-width:410px) { .pot-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }

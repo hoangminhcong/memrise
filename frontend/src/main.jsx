@@ -4,28 +4,15 @@ import { api } from "./api";
 import { example } from "./learning";
 import Study from "./Study";
 import ImageScan, { entryIdentity } from "./ImageScan";
+import Plant from "./Plant";
+import { GardenDialog, PotCard } from "./PotCard";
+import { flowerStage, flowerLabels, vietnamDate } from "./flowers";
 import "./style.css";
 
 const route = () => location.hash.slice(1).split("/").filter(Boolean);
 const go = (path) => {
   location.hash = path;
 };
-export function Plant({ level = 2, large = false }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={"plant stage-" + level + (large ? " large" : "")}
-    >
-      <i className="stem" />
-      <i className="leaf first" />
-      <i className="leaf second" />
-      {level >= 6 && <i className="flower">✿</i>}
-      <i className="soil" />
-      <i className="clay" />
-      <i className="rim" />
-    </span>
-  );
-}
 function Brand() {
   return (
     <span className="brand">
@@ -234,11 +221,11 @@ function Creator({ type, course, pot, existing = [], close, created }) {
                     onClick={() =>
                       setRows([
                         ...rows.filter((w) => w.en || w.vi || w.pos),
-                        ...example.map(([en, vi, pos, clue]) => ({
+                        ...example.map(([en, vi, pos, synonyms]) => ({
                           en,
                           vi,
                           pos,
-                          clue,
+                          clue: "", synonyms,
                         })),
                       ])
                     }
@@ -256,6 +243,7 @@ function Creator({ type, course, pot, existing = [], close, created }) {
                       ["pos", "Từ loại", 30],
                       ["vi", "Nghĩa tiếng Việt", 400],
                       ["clue", "Gợi ý (tùy chọn)", 180],
+                      ["synonyms", "Từ đồng nghĩa", 1500],
                     ].map(([key, name, max]) => (
                       <input
                         key={key}
@@ -263,7 +251,7 @@ function Creator({ type, course, pot, existing = [], close, created }) {
                         placeholder={name}
                         maxLength={max}
                         required={key === "en" || key === "vi"}
-                        value={word[key]}
+                        value={word[key] ?? ""}
                         onChange={(e) => edit(i, key, e.target.value)}
                       />
                     ))}
@@ -331,12 +319,50 @@ function Creator({ type, course, pot, existing = [], close, created }) {
     </div>
   );
 }
+function WitherSchedule({ pot, onSaved }) {
+  const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  const localDate = pot.nextWitherAt
+    ? new Date(Date.parse(pot.nextWitherAt) + 7 * 3600000).toISOString().slice(0, 16)
+    : "";
+  async function submit(event) {
+    event.preventDefault();
+    const date = new FormData(event.currentTarget).get("date");
+    setError("");
+    setSaving(true);
+    try {
+      await api("/pots/" + pot.id + "/wither-date", {
+        nextWitherAt: new Date(date + ":00+07:00").toISOString(),
+      });
+      onSaved();
+    } catch (ex) {
+      setError(ex.message);
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <details className="wither-editor">
+      <summary>Sửa ngày héo</summary>
+      <form onSubmit={submit}>
+        <label>Ngày và giờ héo (giờ Việt Nam)
+          <input type="datetime-local" name="date" required defaultValue={localDate} />
+        </label>
+        <button disabled={saving}>{saving ? "Đang lưu…" : "Lưu lịch"}</button>
+        {error && <p role="alert">{error}</p>}
+      </form>
+    </details>
+  );
+}
+
 function Library({ account, logout }) {
   const [path, setPath] = useState(route),
     [courses, setCourses] = useState(null),
     [words, setWords] = useState(null),
     [revision, reload] = useState(0),
     [modal, setModal] = useState(""),
+    [editing, setEditing] = useState(null),
+    [now, setNow] = useState(Date.now),
     [imported, setImported] = useState(null),
     [error, setError] = useState("");
   const courseId = Number(path[1]),
@@ -345,9 +371,26 @@ function Library({ account, logout }) {
   const course = courses?.find((x) => x.id === courseId),
     pot = course?.pots.find((p) => p.id === potId);
   useEffect(() => {
+    const refreshClock = () => setNow(Date.now());
+    const deadlines = (courses || []).flatMap((c) =>
+      c.pots.map((p) => Date.parse(p.nextWitherAt)).filter((time) => time > now)
+    );
+    const nextDue = deadlines.reduce((a, b) => Math.min(a, b), Infinity);
+    const timer = Number.isFinite(nextDue)
+      ? setTimeout(refreshClock, Math.min(Math.max(nextDue - Date.now(), 0), 2147483647))
+      : undefined;
+    window.addEventListener("focus", refreshClock);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("focus", refreshClock);
+    };
+  }, [courses, now]);
+  const stage = pot && flowerStage(pot, now);
+  useEffect(() => {
     const nav = () => {
       setPath(route());
       setModal("");
+      setEditing(null);
       setError("");
     };
     window.addEventListener("hashchange", nav);
@@ -425,7 +468,7 @@ function Library({ account, logout }) {
         </div>
         <div className="wrap hero">
           <div className="cover">
-            <Plant level={course ? 4 : 6} large />
+            <Plant level={pot ? stage : course ? 4 : 6} large />
           </div>
           <div>
             <div className="crumb">
@@ -475,19 +518,28 @@ function Library({ account, logout }) {
             <div className="learnbar">
               <div>
                 <b>
-                  {pot.bloomed} / {pot.total} từ đã nở hoa
+                  {flowerLabels[stage]} · {pot.bloomed} / {pot.total} từ đã học xong
                 </b>
                 <div className="progress slim">
-                  <i style={{ width: (100 * pot.bloomed) / pot.total + "%" }} />
+                  <i style={{ width: (100 * pot.bloomed) / (pot.total || 1) + "%" }} />
                 </div>
+                {stage === 4 || stage === 5 ? (
+                  <p>Thắng {2 - (pot.reviewWins || 0)} lượt Speed Review nữa để hoa nở.</p>
+                ) : stage === 7 ? (
+                  <p>Thắng một lượt Speed Review để hoa tươi lại.</p>
+                ) : null}
+                {stage >= 6 && <>
+                  {pot.nextWitherAt && <p>{stage === 7 ? "Đã héo lúc " : "Sẽ héo lúc "}{vietnamDate(pot.nextWitherAt)} (giờ Việt Nam)</p>}
+                  <WitherSchedule key={pot.id + ":" + pot.nextWitherAt} pot={pot} onSaved={() => reload((n) => n + 1)} />
+                </>}
               </div>
               <div className="actions">
-                <button onClick={() => go(detail + "/speed")}>
-                  ϟ Speed Review
+                <button disabled={!pot.total} onClick={() => go(detail + "/speed")}>
+                  {stage === 7 ? "Tưới hoa · Speed Review" : "ϟ Speed Review"}
                 </button>
                 <button
                   className="mint"
-                  disabled={pot.bloomed === pot.total}
+                  disabled={!pot.total}
                   onClick={() => go(detail + "/learn")}
                 >
                   Học bình thường →
@@ -511,6 +563,7 @@ function Library({ account, logout }) {
               </p>
             )}
             <div className="word-table">
+              <div className="word-head"><b>Tiếng Anh</b><b>Nghĩa</b><b>Từ đồng nghĩa</b><span/></div>
               {pool.map((w) => (
                 <div key={w.id}>
                   <b>
@@ -518,6 +571,7 @@ function Library({ account, logout }) {
                     {w.ipa && <small className="word-ipa">{w.ipa}</small>}
                   </b>
                   <span>{w.vi}</span>
+                  <button className="synonym-cell" aria-label={"Sửa từ đồng nghĩa của " + w.en} onClick={() => setEditing({ action: "synonyms", item: w })}>{w.synonyms || "—"} <small>✎</small></button>
                   <span title={"Cấp " + w.level + "/6"}>
                     {w.level === 6 ? "🌼" : w.level === 3 ? "🌱" : "·"}
                   </span>
@@ -546,27 +600,26 @@ function Library({ account, logout }) {
                     : "Tạo khóa học đầu tiên để bắt đầu trồng từ."}
                 </p>
               </section>
+            ) : course ? (
+              <div className="pot-grid">
+                {course.pots.map((item, i) => <PotCard key={item.id} pot={item} index={i}
+                  href={"#" + base + "/pots/" + item.id} now={now}
+                  edit={(action, item) => setEditing({action, item})} />)}
+              </div>
             ) : (
               <div className="tiles">
-                {(course ? course.pots : courses).map((item, i) => (
+                {courses.map((item, i) => (
                   <a
                     className="tile"
                     key={item.id}
-                    href={
-                      "#" +
-                      (course
-                        ? base + "/pots/" + item.id
-                        : "/courses/" + item.id)
-                    }
+                    href={"#/courses/" + item.id}
                   >
                     <div className={"tileart tint" + (i % 3)}>
-                      <Plant level={course ? (item.bloomed ? 6 : 1) : 4} />
+                      <Plant level={4} />
                     </div>
                     <h3>{item.title}</h3>
                     <p>
-                      {course
-                        ? item.bloomed + " / " + item.total + " từ nở hoa"
-                        : item.pots.length + " chậu cây"}
+                      {item.pots.length} chậu cây
                     </p>
                   </a>
                 ))}
@@ -575,6 +628,10 @@ function Library({ account, logout }) {
           </>
         )}
       </main>
+      {editing && <GardenDialog {...editing} close={() => setEditing(null)} saved={() => {
+        setEditing(null);
+        reload(n => n + 1);
+      }}/>}
       {modal && (
         <Creator
           type={modal}

@@ -73,7 +73,31 @@ function restore(key, batch, round, pool) {
   }
   return startRound(batch, round, pool);
 }
-export default function Study({
+export default function Study(props) {
+  if (props.mode === "learn" && props.pool.length && props.pool.every(w => w.level === 6))
+    return <RepeatStudy {...props}/>;
+  return <StudyRound {...props}/>;
+}
+
+function RepeatStudy(props) {
+  const key = "vuontu:repeat:" + props.account.id + ":" + props.pot.id;
+  const [levels, setLevels] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(key)) || {}; } catch { return {}; }
+  });
+  const pending = useRef(levels);
+  const pool = React.useMemo(() => props.pool.map(w => ({ ...w, level: levels[w.id] || 0 })), [props.pool, levels]);
+  const saveRound = useCallback((s) => {
+    const updated = { ...levels };
+    for (const word of s.words) updated[word.id] = 3 * s.round;
+    pending.current = props.pool.every(w => updated[w.id] === 6) ? {} : updated;
+    try { localStorage.setItem(key, JSON.stringify(pending.current)); } catch {}
+  }, [levels, key, props.pool]);
+  const batch = nextBatch(pool);
+  return <StudyRound {...props} key={batch[0]?.id + ":" + batch[0]?.level} pool={pool}
+    savePractice={saveRound} restart={() => setLevels(pending.current)} />;
+}
+
+function StudyRound({
   account,
   course,
   pot,
@@ -81,14 +105,15 @@ export default function Study({
   mode,
   leave,
   restart,
+  savePractice,
 }) {
   const speed = mode === "speed",
     batch = nextBatch(pool),
     round = batch[0]?.level === 3 ? 2 : 1;
-  const key = "vuontu:1:" + account.id + ":" + pot.id;
+  const key = (savePractice ? "vuontu:repeat-round:" : "vuontu:1:") + account.id + ":" + pot.id;
   const [s, set] = useState(() =>
     speed
-      ? startSpeed(pool)
+      ? { ...startSpeed(pool), attemptId: crypto.randomUUID() }
       : batch.length
         ? restore(key, batch, round, pool)
         : { phase: "complete" },
@@ -177,13 +202,18 @@ export default function Study({
   }, [s, speed, pool]);
   useEffect(() => {
     if (s.phase !== "finished") return;
+    if (savePractice) {
+      savePractice(s);
+      save("ok");
+      return;
+    }
     let live = true;
     save("pending");
     const url = "/pots/" + pot.id + (speed ? "/speed" : "/rounds");
     api(
       url,
       speed
-        ? { score: s.correct * 200 }
+        ? { score: s.correct * 200, answered: s.index, attemptId: s.attemptId }
         : { round: s.round, words: s.words.map((w) => w.id) },
     )
       .then(() => {
@@ -195,7 +225,7 @@ export default function Study({
     return () => {
       live = false;
     };
-  }, [s, pot.id, speed, attempt]);
+  }, [s, pot.id, speed, attempt, savePractice]);
   useEffect(() => {
     function hotkey(e) {
       if (e.repeat || e.isComposing || keys) return;
@@ -306,10 +336,10 @@ export default function Study({
                 ? "Hoàn tất Speed Review"
                 : "Đã hết tim"
               : s.phase === "complete"
-                ? "Chậu cây đã nở hoa"
+                ? "Đã học xong các từ trong chậu"
                 : s.round === 1
                   ? "Hoàn tất Round 1"
-                  : "Chậu cây đang nở hoa!"}
+                  : "Hoàn tất Round 2"}
           </h1>
           {s.phase !== "complete" && (
             <>
@@ -345,7 +375,7 @@ export default function Study({
             >
               Về chậu cây
             </button>
-            {(speed || more) && (
+            {(speed || batch.length > 0) && (
               <button
                 className="primary"
                 disabled={saveState !== "ok"}
@@ -353,6 +383,7 @@ export default function Study({
               >
                 {speed
                   ? "Chơi lại"
+                  : !more ? "Học lại từ đầu"
                   : s.round === 1
                     ? "Vào Round 2 →"
                     : "Học nhóm từ tiếp theo →"}

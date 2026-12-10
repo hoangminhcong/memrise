@@ -20,7 +20,7 @@ public class LibraryService {
     var courses = new LinkedHashMap<Long, Course>();
     db.query(
         """
-        select c.id cid,c.title course,p.id pid,p.title pot,p.speed_best,count(w.id) total,
+        select c.id cid,c.title course,p.id pid,p.title pot,p.speed_best,p.review_wins,p.next_wither_at,count(w.id) total,
                count(w.id) filter(where w.milestone=6) bloomed
         from vuontu.course c left join vuontu.pot p on p.course_id=c.id
         left join vuontu.word w on w.pot_id=p.id where c.owner_id=?
@@ -30,7 +30,8 @@ public class LibraryService {
           long id = rs.getLong("cid");
           if (!courses.containsKey(id))
             courses.put(id, new Course(id, rs.getString("course"), new ArrayList<>()));
-          if (rs.getObject("pid") != null)
+          if (rs.getObject("pid") != null) {
+            var deadline = rs.getTimestamp("next_wither_at");
             courses
                 .get(id)
                 .pots()
@@ -40,7 +41,10 @@ public class LibraryService {
                         rs.getString("pot"),
                         rs.getInt("total"),
                         rs.getInt("bloomed"),
-                        rs.getInt("speed_best")));
+                        rs.getInt("speed_best"),
+                        rs.getInt("review_wins"),
+                        deadline == null ? null : deadline.toInstant()));
+          }
         },
         user);
     return List.copyOf(courses.values());
@@ -88,11 +92,12 @@ public class LibraryService {
             word.pos().strip(),
             Objects.toString(word.clue(), "").strip(),
             Objects.toString(word.ipa(), "").strip(),
-            firstBatch + rows.size() / 5
+            firstBatch + rows.size() / 5,
+            Objects.toString(word.synonyms(), "").strip()
           });
     }
     db.batchUpdate(
-        "insert into vuontu.word(pot_id,en,vi,pos,clue,ipa,batch_no) values (?,?,?,?,?,?,?)", rows);
+        "insert into vuontu.word(pot_id,en,vi,pos,clue,ipa,batch_no,synonyms) values (?,?,?,?,?,?,?,?)", rows);
   }
 
   private List<String> identity(String en, String vi) {
@@ -137,7 +142,7 @@ select exists(select 1 from vuontu.pot p join vuontu.course c on c.id=p.course_i
   public List<Word> words(long user, long pot) {
     own(user, pot);
     return db.query(
-        "select id,en,vi,pos,clue,ipa,milestone,batch_no from vuontu.word where pot_id=? order by"
+        "select id,en,vi,pos,clue,ipa,milestone,batch_no,synonyms from vuontu.word where pot_id=? order by"
             + " id",
         (rs, i) ->
             new Word(
@@ -148,7 +153,7 @@ select exists(select 1 from vuontu.pot p join vuontu.course c on c.id=p.course_i
                 rs.getString(5),
                 rs.getString(6),
                 rs.getInt(7),
-                rs.getInt(8)),
+                rs.getInt(8), rs.getString(9)),
         pot);
   }
 
@@ -165,6 +170,30 @@ where w.id=? and c.owner_id=?
         .stream()
         .findFirst()
         .orElseThrow(this::missing);
+  }
+
+  public void rename(long user, long pot, Title title) {
+    if (db.update("""
+        update vuontu.pot p set title=? from vuontu.course c
+        where p.id=? and p.course_id=c.id and c.owner_id=?
+        """, title.title().strip(), pot, user) == 0) throw missing();
+  }
+
+  public void synonyms(long user, long word, String value) {
+    if (db.update("""
+        update vuontu.word w set synonyms=? from vuontu.pot p join vuontu.course c on c.id=p.course_id
+        where w.id=? and w.pot_id=p.id and c.owner_id=?
+        """, value.strip(), word, user) == 0) throw missing();
+  }
+
+  @Transactional
+  public void deletePot(long user, long pot) {
+    if (db.queryForList("""
+        select p.id from vuontu.pot p join vuontu.course c on c.id=p.course_id
+        where p.id=? and c.owner_id=? for update of p
+        """, Long.class, pot, user).isEmpty()) throw missing();
+    db.update("delete from vuontu.word where pot_id=?", pot);
+    db.update("delete from vuontu.pot where id=?", pot);
   }
 
   @Transactional
@@ -200,12 +229,45 @@ update vuontu.word set milestone=greatest(milestone,?) where id=? and pot_id=? a
     }
   }
 
-  public void score(long user, long pot, int score) {
+  @Transactional
+  public void score(long user, long pot, Score result) {
     own(user, pot);
+    int score = result.score();
+    // Serialize results with imports and other reviews of this pot.
+    db.queryForObject("select id from vuontu.pot where id=? for update", Long.class, pot);
     long size =
         db.queryForObject("select count(*) from vuontu.word where pot_id=?", Long.class, pot);
     if (score % 200 != 0 || score > size * 200)
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Điểm chưa hợp lệ cho chậu này.");
     db.update("update vuontu.pot set speed_best=greatest(speed_best,?) where id=?", score, pot);
+    if (result.answered() == null && result.attemptId() == null) return;
+    if (result.answered() == null || result.attemptId() == null || result.answered() > size
+        || result.answered() < score / 200 || result.answered() - score / 200 > 3)
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Kết quả lượt ôn không hợp lệ.");
+    if (size == 0 || result.answered() != size || size - score / 200 >= 3) return;
+    int inserted = db.update(
+        "insert into vuontu.review_win(pot_id,attempt_id) values (?,?) on conflict do nothing",
+        pot, result.attemptId());
+    if (inserted == 0) return;
+    if (!Boolean.TRUE.equals(db.queryForObject(
+        "select bool_and(milestone=6) from vuontu.word where pot_id=?", Boolean.class, pot))) return;
+    db.update("""
+        update vuontu.pot set review_wins=review_wins+1, next_wither_at=case
+          when review_wins=1 then
+            (((now() at time zone 'Asia/Ho_Chi_Minh')::date + 1) + time '07:00') at time zone 'Asia/Ho_Chi_Minh'
+          when review_wins>=2 and next_wither_at<=now() then
+            (((now() at time zone 'Asia/Ho_Chi_Minh')::date + 7) + time '07:00') at time zone 'Asia/Ho_Chi_Minh'
+          else next_wither_at end where id=?
+        """, pot);
+  }
+
+  public void reschedule(long user, long pot, java.time.Instant when) {
+    own(user, pot);
+    int changed = db.update("""
+        update vuontu.pot set next_wither_at=? where id=? and review_wins>=2
+        and not exists (select 1 from vuontu.word where pot_id=? and milestone<6)
+        """, java.sql.Timestamp.from(when), pot, pot);
+    if (changed == 0)
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "Chỉ chỉnh lịch héo khi chậu đã nở hoa.");
   }
 }

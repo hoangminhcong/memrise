@@ -21,9 +21,9 @@ Cần Node.js 22.12 trở lên, JDK 17 trở lên, Maven 3.9 và Python có pip.
 
 ## Nhập từ vựng từ ảnh
 
-Trong chậu đã có, chọn **Nhập từ bằng AI**. Khi tạo chậu mới, dùng mục **Nhập từ vựng bằng AI**. Chọn ảnh JPG, PNG hoặc WebP (tối đa 8 MB) để gửi tới Gemini. Sửa từ, nghĩa, từ loại, IPA hoặc gợi ý trước khi lưu. Với dòng dạng `A = B = C`, A là từ chính, B và C là các từ đồng nghĩa. Mỗi lần nhập vào chậu hiện tại sẽ thêm nhóm học mới và giữ tiến độ các nhóm trước.
+Trong chậu, chọn **Nhập từ bằng AI** và chọn ảnh JPG, PNG hoặc WebP. Trình duyệt nhận ảnh tối đa 24 MB, thu nhỏ cạnh dài xuống tối đa 1.800 pixel và gửi tối đa 8 MB. Bạn có thể sửa từ, nghĩa, từ loại, IPA và từ đồng nghĩa trước khi lưu. Với dòng `A = B = C`, A là từ chính, B và C vào cột **Từ đồng nghĩa**.
 
-Đặt `GEMINI_API_KEY` trong tệp `.env` của ứng dụng hoặc `D:\vocab-app\backend\.env`. Backend cũng nhận biến môi trường cùng tên. Khi chưa có khóa lúc khởi động, backend đọc lại tệp lúc quét. Có thể đổi đường dẫn tệp tham chiếu qua `VOCAB_APP_ENV` và mô hình qua `GEMINI_MODEL`. Mặc định app dùng `gemini-flash-latest`. Nếu Google trả HTTP 503 cho mô hình này, app thử lại một lần bằng `gemini-flash-lite-latest`.
+Đặt `GEMINI_API_KEYS` và `GROQ_API_KEYS` trong `.env` ở máy hoặc trong **Environment** của backend Render. Mỗi biến chứa danh sách khóa cách nhau bằng dấu phẩy. Cấu hình một khóa `GEMINI_API_KEY` vẫn dùng được. Backend ưu tiên Gemini Flash-Lite, thử Flash khi mô hình lỗi và dùng Groq Vision dự phòng. Khóa bị từ chối sẽ được tạm bỏ qua. Khi dịch vụ báo giới hạn tốc độ, app tôn trọng thời gian chờ và thử dịch vụ còn lại. Có thể đổi mô hình qua `GEMINI_MODEL` và `GROQ_VISION_MODEL`. Kết quả quét thành công được nhớ trong bộ nhớ backend tối đa 30 phút theo tài khoản và nội dung ảnh.
 
 ## Cấu trúc MVC và phát triển
 
