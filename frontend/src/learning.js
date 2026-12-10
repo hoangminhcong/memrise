@@ -1,6 +1,7 @@
 // A turn advances on an introduction or an answer. Feedback cards do not consume a turn.
 export const timing = {
   feedback: 3000,
+  speedFeedback: 1300,
   speedQuestion: 6000,
   countdown: 1000,
 };

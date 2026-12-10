@@ -232,7 +232,7 @@ function StudyRound({
           set((prev) =>
             prev !== s ? prev : speed ? speedNext(s, pool) : next(s, pool),
           ),
-        timing.feedback,
+        speed ? timing.speedFeedback : timing.feedback,
       );
     return () => clearTimeout(id);
   }, [s, speed, pool]);
@@ -450,7 +450,7 @@ function StudyRound({
                   />
                 ) : (
                   <i key={"refill-" + s.index} className="refilling"
-                    style={{ "--remaining": s.feedback.remaining, animationDuration: timing.feedback + "ms" }} />
+                    style={{ "--remaining": s.feedback.remaining, animationDuration: timing.speedFeedback + "ms" }} />
                 )}
               </div>
               <p className="correct-count">

@@ -88,7 +88,7 @@ test("a speed deadline costs one heart and repeated input is ignored", () => {
   }
   assert.equal(speedNext(s, words).phase, "finished");
 });
-test("speed feedback refills from the remaining fraction for three seconds", t => {
+test("speed feedback refills from the remaining fraction in 1.3 seconds", t => {
   t.mock.method(Date, "now", () => 10000);
   const question = speedNext(startSpeed(words), words);
   question.deadline = 10000 + timing.speedQuestion / 4;
@@ -96,6 +96,7 @@ test("speed feedback refills from the remaining fraction for three seconds", t =
   question.deadline = 9000;
   assert.equal(speedGrade(question, question.task.id).feedback.remaining, 0);
   assert.equal(timing.feedback, 3000);
+  assert.equal(timing.speedFeedback, 1300);
 });
 test("restoring an old question refreshes vocabulary while preserving learning progress", () => {
   const session = { words: [{...words[0], level: 2, last: 5}], task: {options: [words[0], {id: -1}]} };
