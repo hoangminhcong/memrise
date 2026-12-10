@@ -458,6 +458,10 @@ button:disabled:not(.right, .wrong, .muted) {
 .scan-box input {
   background: white;
 }
+.paste-words { margin-top: 12px; }
+.paste-words summary { cursor: pointer; }
+.paste-words label { margin: 12px 0 8px; font-size: 14px; }
+.paste-words textarea { display: block; width: 100%; margin-top: 6px; resize: vertical; font: inherit; }
 .ipa-field {
   grid-column: 1 / -1;
   color: #495653;
