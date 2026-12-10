@@ -103,6 +103,31 @@ function Auth({ onAuth }) {
     </main>
   );
 }
+function usePronunciations(rows) {
+  const [known, setKnown] = useState(() => new Map());
+  const missing = new Set(rows.map(w => w.en.trim()).filter(en => en && !known.has(en)));
+  const batch = JSON.stringify([...missing].slice(0, 500));
+  useEffect(() => {
+    const words = JSON.parse(batch);
+    if (!words.length) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const found = await api("/import/pronunciations", { words }, controller.signal);
+        if (!controller.signal.aborted)
+          setKnown(prev => new Map([...prev, ...Object.entries(found)]));
+      } catch {
+        // Saving also resolves missing IPA locally on the server.
+      }
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [batch]);
+  return known;
+}
+
 function Creator({ type, course, pot, existing = [], close, created }) {
   const append = type === "append";
   const wordForm = type !== "course";
@@ -118,6 +143,7 @@ function Creator({ type, course, pot, existing = [], close, created }) {
     [err, error] = useState(""),
     [busy, setBusy] = useState(false),
     [scanning, setScanning] = useState(false);
+  const pronunciations = usePronunciations(rows);
   function mergeScan(words) {
     setRows((current) => {
       const entered = current.filter((w) => Object.values(w).some(Boolean));
@@ -134,7 +160,12 @@ function Creator({ type, course, pot, existing = [], close, created }) {
     });
   }
   function edit(i, field, v) {
-    setRows((prev) => prev.map((w, j) => (i === j ? { ...w, [field]: v } : w)));
+    setRows(prev => prev.map((w, j) => {
+      if (i !== j) return w;
+      if (field === "en" && w.en.trim().toLowerCase() !== v.trim().toLowerCase())
+        return { ...w, en: v, ipa: null };
+      return { ...w, [field]: v };
+    }));
   }
   async function submit(e) {
     e.preventDefault();
@@ -263,17 +294,18 @@ function Creator({ type, course, pot, existing = [], close, created }) {
                     >
                       ×
                     </button>
-                    {word.ipa != null && (
-                      <label className="ipa-field">
-                        IPA
-                        <input
-                          aria-label={"IPA " + (i + 1)}
-                          value={word.ipa}
-                          maxLength={180}
-                          onChange={(e) => edit(i, "ipa", e.target.value)}
-                        />
-                      </label>
-                    )}
+                    <label className="ipa-field">
+                      Phiên âm (IPA)
+                      <input
+                        aria-label={"IPA " + (i + 1)}
+                        value={word.ipa ?? pronunciations.get(word.en.trim()) ?? ""}
+                        placeholder={pronunciations.get(word.en.trim()) === ""
+                          ? "Chưa có trong từ điển"
+                          : "Tự điền theo từ tiếng Anh"}
+                        maxLength={180}
+                        onChange={e => edit(i, "ipa", e.target.value)}
+                      />
+                    </label>
                   </div>
                 ))}
               </div>

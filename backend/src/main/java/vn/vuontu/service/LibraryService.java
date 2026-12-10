@@ -11,9 +11,11 @@ import vn.vuontu.model.Library.*;
 @Service
 public class LibraryService {
   private final JdbcTemplate db;
+  private final PronunciationService pronunciations;
 
-  public LibraryService(JdbcTemplate db) {
+  public LibraryService(JdbcTemplate db, PronunciationService pronunciations) {
     this.db = db;
+    this.pronunciations = pronunciations;
   }
 
   public List<Course> list(long user) {
@@ -91,7 +93,7 @@ public class LibraryService {
             word.vi().strip(),
             word.pos().strip(),
             Objects.toString(word.clue(), "").strip(),
-            Objects.toString(word.ipa(), "").strip(),
+            pronunciations.resolve(word.en(), word.ipa()),
             firstBatch + rows.size() / 5,
             Objects.toString(word.synonyms(), "").strip()
           });
@@ -151,7 +153,7 @@ select exists(select 1 from vuontu.pot p join vuontu.course c on c.id=p.course_i
                 rs.getString(3),
                 rs.getString(4),
                 rs.getString(5),
-                rs.getString(6),
+                pronunciations.resolve(rs.getString(2), rs.getString(6)),
                 rs.getInt(7),
                 rs.getInt(8), rs.getString(9)),
         pot);

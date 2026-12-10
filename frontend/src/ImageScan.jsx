@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "./api";
+import { parsePastedEntry } from "./vocabulary";
 
 export function entryIdentity(word) {
   return JSON.stringify([
@@ -75,12 +76,12 @@ export default function ImageScan({ busy, scanning, setScanning, add }) {
     const lines = draft.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
     const entries = [];
     for (const [index, line] of lines.entries()) {
-      const [en, vi, pos = "", synonyms = "", ...extras] = line.split("\t").map(value => value.trim());
-      if (!en || !vi || en.length > 180 || vi.length > 400 || pos.length > 30 || synonyms.length > 1500 || extras.length) {
-        setPasteError("Kiểm tra dòng " + (index + 1) + ". Mỗi dòng cần có từ và nghĩa cách nhau bằng phím Tab.");
+      const entry = parsePastedEntry(line);
+      if (!entry) {
+        setPasteError("Kiểm tra dòng " + (index + 1) + ". Dùng dấu hai chấm hoặc Tab để ngăn cách từ và nghĩa.");
         return;
       }
-      entries.push({en, vi, pos, synonyms, clue: ""});
+      entries.push(entry);
     }
     if (!entries.length) return;
     add(entries);
@@ -111,7 +112,7 @@ export default function ImageScan({ busy, scanning, setScanning, add }) {
         Thử lại với ảnh {retryFile.name}
       </button>}
       <details className="paste-words"><summary>Dán danh sách từ</summary>
-        <label>Mỗi dòng gồm từ tiếng Anh và nghĩa tiếng Việt, cách nhau bằng Tab.
+        <label>Mỗi dòng dùng dạng “fast = quick = rapid : nhanh” hoặc các cột cách nhau bằng Tab.
           <textarea rows={4} value={draft} onChange={event=>{setDraft(event.target.value);setPasteError("");}} />
         </label>
         {pasteError && <p role="alert">{pasteError}</p>}

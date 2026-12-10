@@ -26,6 +26,9 @@ public class Library {
 
   public record ImportWords(@NotEmpty @Size(max = 500) List<@NotNull @Valid Entry> words) {}
 
+  public record PronunciationRequest(
+      @NotEmpty @Size(max = 500) List<@NotBlank @Size(max = 180) String> words) {}
+
   public record NewPot(
       @NotBlank @Size(max = 120) String title,
       @NotEmpty @Size(max = 500) List<@NotNull @Valid Entry> words) {}

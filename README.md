@@ -21,7 +21,9 @@ Cần Node.js 22.12 trở lên, JDK 17 trở lên, Maven 3.9 và Python có pip.
 
 ## Nhập từ vựng từ ảnh
 
-Trong chậu, chọn **Nhập từ bằng AI** và chọn ảnh JPG, PNG hoặc WebP. Trình duyệt nhận ảnh tối đa 24 MB, thu nhỏ cạnh dài xuống tối đa 1.800 pixel và gửi tối đa 8 MB. Bạn có thể sửa từ, nghĩa, từ loại, IPA và từ đồng nghĩa trước khi lưu. Với dòng `A = B = C`, A là từ chính, B và C vào cột **Từ đồng nghĩa**.
+Trong chậu, chọn **Nhập từ bằng AI** và chọn ảnh JPG, PNG hoặc WebP. Trình duyệt nhận ảnh tối đa 24 MB, thu nhỏ cạnh dài xuống tối đa 1.600 pixel và gửi tối đa 8 MB. Khi quét ảnh hoặc dán dòng `fast = quick = rapid : nhanh`, app tạo một mục với từ chính **fast**, hai từ đồng nghĩa **quick, rapid** và nghĩa **nhanh**.
+
+Khi quét ảnh, dán danh sách hoặc gõ tay, ô **Phiên âm (IPA)** tự điền theo từ tiếng Anh. Backend tra từ điển Anh–Mỹ đóng gói trong app và lưu phiên âm cùng từ. Bạn có thể sửa trước khi lưu. Với cụm từ, app tra cả cụm trước rồi mới ghép cách đọc từng từ nếu cần. Từ chưa tra được có thể để trống. Dữ liệu phiên âm lấy từ [ipa-dict en_US](https://github.com/open-dict-data/ipa-dict/blob/972cd67dd5f96bc5660e28070cde26e3928abcd7/data/en_US.txt).
 
 Đặt `GEMINI_API_KEYS` và `GROQ_API_KEYS` trong `.env` ở máy hoặc trong **Environment** của backend Render. Mỗi biến chứa danh sách khóa cách nhau bằng dấu phẩy. Cấu hình một khóa `GEMINI_API_KEY` vẫn dùng được. Mỗi lượt quét mới luân phiên khóa đầu tiên. Backend ưu tiên Gemini Flash-Lite, chuyển sang Groq Vision khi cần và có thể thử Gemini Flash nếu dịch vụ còn khả dụng. Khóa bị từ chối sẽ được tạm bỏ qua. Khi dịch vụ báo giới hạn tốc độ, app tôn trọng thời gian chờ và thử dịch vụ còn lại. Có thể đổi mô hình qua `GEMINI_MODEL` và `GROQ_VISION_MODEL`. Khi quét thất bại, giao diện giữ ảnh để thử lại và hiển thị lý do của từng dịch vụ. Có thể chọn **Dán danh sách từ** để nhập mỗi dòng một cặp từ và nghĩa, phân cách bằng Tab. Kết quả quét thành công được nhớ trong bộ nhớ backend tối đa 30 phút theo tài khoản và nội dung ảnh.
 

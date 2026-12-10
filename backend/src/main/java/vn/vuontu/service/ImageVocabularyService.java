@@ -26,9 +26,12 @@ public class ImageVocabularyService {
       org.slf4j.LoggerFactory.getLogger(ImageVocabularyService.class);
   private static final String INSTRUCTIONS =
       """
-      Read visible English vocabulary in order. Skip illegible text. For A=B=C use A as en,
-      B, C as synonyms. Give concise Vietnamese meaning (vi), short pos (n/v/adj/adv/phr),
-      IPA (ipa), synonyms (empty unless given). JSON only, no commentary.
+      Read visible English vocabulary in order. A line "A = B = C : Vietnamese meaning" is ONE entry.
+      Use A as en, copy everything after the colon as vi, and put B, C in synonyms in source order.
+      Keep multi-word expressions together. Only include synonyms written in the source.
+      Example: "fast = quick = rapid : nhanh" yields ["fast","nhanh","","quick, rapid"].
+      When no meaning is written, supply a concise Vietnamese meaning. Give short pos when known.
+      Use an empty string for missing synonyms. Skip pronunciation marks and illegible text. JSON only.
       """;
   private static final List<String> DEFAULT_GEMINI_MODELS =
       List.of(
@@ -345,7 +348,7 @@ public class ImageVocabularyService {
         List.of(
             Map.of(
                 "text",
-                INSTRUCTIONS + " Format: [[en,vi,pos,ipa,synonyms],...]."),
+                INSTRUCTIONS + " Format: [[en,vi,pos,synonyms],...]. Use exactly 4 strings per row."),
             Map.of("inlineData", Map.of("mimeType", mime, "data", data)));
     var generationConfig = new LinkedHashMap<String, Object>();
     generationConfig.put("responseMimeType", "application/json");
@@ -390,8 +393,8 @@ public class ImageVocabularyService {
                 "text",
                 "text",
                 INSTRUCTIONS
-                    + " JSON format: {\"w\":[[\"en\",\"vi\",\"pos\",\"ipa\",\"synonyms\"]]}."
-                    + " Use 5 strings per row."),
+                    + " JSON format: {\"w\":[[\"en\",\"vi\",\"pos\",\"synonyms\"]]}."
+                    + " Use exactly 4 strings per row."),
             Map.of(
                 "type",
                 "image_url",
@@ -442,45 +445,41 @@ public class ImageVocabularyService {
       if (array == null || !array.isArray() || array.size() > 500) throw unreadable();
       var entries = new ArrayList<Entry>();
       for (var item : array) {
-        Entry entry;
+        String en, vi, pos, synonyms;
         if (item.isArray()) {
           if (item.size() < 2) continue;
-          String en = tupleText(item, 0);
-          String vi = tupleText(item, 1);
-          if (en.isBlank() || vi.isBlank()) continue;
-          entry =
-              new Entry(
-                  clamp(en, 180),
-                  clamp(vi, 400),
-                  clamp(tupleText(item, 2), 30),
-                  "",
-                  clamp(tupleText(item, 3), 180),
-                  clamp(tupleText(item, 4), 1500));
+          en = tupleText(item, 0);
+          vi = tupleText(item, 1);
+          pos = tupleText(item, 2);
+          // Older five-column responses included a pronunciation before the synonyms.
+          synonyms = tupleText(item, item.size() == 5 ? 4 : 3);
         } else if (item.isObject()) {
-          if (!item.path("en").isTextual() || !item.path("vi").isTextual()) throw unreadable();
-          String synonyms;
-          var values = item.path("synonyms");
-          if (values.isArray()) {
-            var terms = new ArrayList<String>();
-            for (var term : values) {
-              if (!term.isTextual()) throw unreadable();
-              if (!term.asText().isBlank()) terms.add(term.asText().strip());
-            }
-            synonyms = String.join(", ", terms);
-          } else {
-            synonyms = optionalText(item, "synonyms");
-          }
-          entry =
-              new Entry(
-                  clamp(item.path("en").asText().strip(), 180),
-                  clamp(item.path("vi").asText().strip(), 400),
-                  clamp(optionalText(item, "pos"), 30),
-                  "",
-                  clamp(optionalText(item, "ipa"), 180),
-                  clamp(synonyms, 1500));
+          en = optionalText(item, "en");
+          vi = optionalText(item, "vi");
+          pos = optionalText(item, "pos");
+          synonyms = cellText(item.path("synonyms"));
         } else {
           throw unreadable();
         }
+        // Some providers copy the whole handwritten expression into the English field.
+        if (en.contains("=") || en.contains("＝")) {
+          String[] sides = en.split("[:：]", 2);
+          if (sides.length == 2 && !sides[1].isBlank()) vi = sides[1].strip();
+          String[] chain = sides[0].split("[=＝]", 2);
+          if (chain.length == 2) {
+            en = chain[0].strip();
+            synonyms = chain[1] + "," + synonyms;
+          }
+        }
+        if (en.isBlank() || vi.isBlank()) continue;
+        var distinct = new LinkedHashMap<String, String>();
+        for (String term : synonyms.split("[,，=＝]")) {
+          String value = term.strip();
+          if (!value.isEmpty() && !value.equalsIgnoreCase(en))
+            distinct.putIfAbsent(value.toLowerCase(Locale.ROOT), value);
+        }
+        var entry = new Entry(clamp(en, 180), clamp(vi, 400), clamp(pos, 30), "", null,
+            clamp(String.join(", ", distinct.values()), 1500));
         if (!validator.validate(entry).isEmpty()) throw unreadable();
         entries.add(entry);
       }
@@ -495,9 +494,10 @@ public class ImageVocabularyService {
   }
 
   private String tupleText(JsonNode array, int index) {
-    if (index >= array.size()) return "";
-    var value = array.get(index);
-    if (value == null || value.isNull()) return "";
+    return cellText(array.path(index));
+  }
+
+  private String cellText(JsonNode value) {
     if (value.isArray()) {
       var terms = new ArrayList<String>();
       for (var term : value) {
