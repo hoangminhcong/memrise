@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "./api";
+import { createLessonAudio } from "./lessonAudio";
 import {
   nextBatch,
+  refreshStudyWords,
   startRound,
   next,
   grade,
@@ -11,6 +13,29 @@ import {
   shuffle,
   timing,
 } from "./learning";
+
+function StudyText({ word, field }) {
+  if (!word) return null;
+  if (field === "vi") return <>{word.vi} <small className="study-pos">({word.pos || "chưa rõ từ loại"})</small></>;
+  return <>{word.en}<small className="study-ipa">{word.ipa || "Chưa có phiên âm"}</small></>;
+}
+
+function TypedReading({ text, pool, submitted }) {
+  const en = String(text || "").trim().toLowerCase();
+  const known = pool.find(w => w.en.toLowerCase() === en)?.ipa;
+  const [result, setResult] = useState(null);
+  useEffect(() => {
+    if (!submitted || !en || known || en.length > 180) return;
+    const controller = new AbortController();
+    api("/import/pronunciations", { words: [en] }, controller.signal)
+      .then(data => { if (!controller.signal.aborted) setResult({ en, ipa: data[en] }); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [en, known, submitted]);
+  const ipa = known || (result?.en === en && result.ipa);
+  if (!en || (!ipa && !submitted)) return null;
+  return <small className="study-ipa">{ipa || "Chưa có phiên âm"}</small>;
+}
 
 function Speaker({ small = false, play }) {
   return (
@@ -29,23 +54,36 @@ function Speaker({ small = false, play }) {
     </button>
   );
 }
-function useSpeech(word, shouldPlay, trigger) {
+function useSpeech(word, shouldPlay, trigger, lessonIds) {
   const audio = useRef(null),
+    clips = useRef(null),
     [issue, setIssue] = useState("");
-  const play = useCallback(() => {
-    if (!word) return;
+  useEffect(() => {
+    if (!lessonIds) return;
+    const cache = createLessonAudio();
+    clips.current = cache;
+    cache.preload(lessonIds);
+    return () => { cache.close(); clips.current = null; };
+  }, [lessonIds]);
+  const play = useCallback(async () => {
+    if (!word || !clips.current) return;
     audio.current?.pause();
     setIssue("");
-    const player = new Audio("/api/words/" + word.id + "/audio");
+    const player = new Audio();
     audio.current = player;
-    player.play().catch((e) => {
+    try {
+      const url = await clips.current.load(word.id);
+      if (audio.current !== player) return;
+      player.src = url;
+      await player.play();
+    } catch (e) {
       if (audio.current === player && e.name !== "AbortError")
         setIssue(
           e.name === "NotAllowedError"
             ? "Bấm loa để nghe phát âm."
             : "Chưa tải được phát âm. Bấm loa để thử lại.",
         );
-    });
+    }
   }, [word?.id]);
   useEffect(() => {
     setIssue("");
@@ -67,7 +105,7 @@ function restore(key, batch, round, pool) {
         s.phase,
       )
     )
-      return s;
+      return refreshStudyWords(s, pool);
   } catch {
     /* A fresh session still works when storage is unavailable. */
   }
@@ -121,6 +159,10 @@ function StudyRound({
   const [typed, type] = useState(""),
     [keys, help] = useState(false),
     [reveal, revealWord] = useState(false);
+  const [lessonIds] = useState(() => {
+    const ids = (s.queue || s.words || []).map(w => w.id);
+    return s.task ? [s.task.id, ...ids] : ids;
+  });
   const [saveState, save] = useState(""),
     [attempt, retry] = useState(0),
     [storageIssue, storageError] = useState(false);
@@ -133,14 +175,14 @@ function StudyRound({
     typing = task.kind === "typing",
     listening = task.prompt === "audio";
   const automatic =
-    !speed &&
-    (card ||
+    speed ? feedback : (card ||
       (question && ["audio", "en"].includes(task.prompt)) ||
       (feedback && s.feedback.ok && (s.round === 2 || task.field === "en")));
   const { play, issue } = useSpeech(
     word,
     automatic,
     s.phase + ":" + (s.turn ?? s.index),
+    s.phase === "finished" || s.phase === "complete" ? null : lessonIds,
   );
   const letters = React.useMemo(
     () =>
@@ -190,11 +232,7 @@ function StudyRound({
           set((prev) =>
             prev !== s ? prev : speed ? speedNext(s, pool) : next(s, pool),
           ),
-        speed
-          ? timing.speedAnswer
-          : s.feedback.ok
-            ? timing.correct
-            : timing.wrong,
+        timing.feedback,
       );
     return () => clearTimeout(id);
   }, [s, speed, pool]);
@@ -266,7 +304,7 @@ function StudyRound({
     batch.length &&
     (s.round === 1 ||
       pool.some((w) => w.level < 6 && !batch.some((b) => b.id === w.id)));
-  const nextEnabled = card || (!speed && feedback && !s.feedback.ok);
+  const nextEnabled = card;
   const prompt = card
     ? ""
     : typing
@@ -407,10 +445,12 @@ function StudyRound({
                 {question ? (
                   <i
                     key={s.index}
+                    className="draining"
                     style={{ animationDuration: timing.speedQuestion + "ms" }}
                   />
                 ) : (
-                  <i />
+                  <i key={"refill-" + s.index} className="refilling"
+                    style={{ "--remaining": s.feedback.remaining, animationDuration: timing.feedback + "ms" }} />
                 )}
               </div>
               <p className="correct-count">
@@ -436,21 +476,18 @@ function StudyRound({
                         {s.feedback.answer == null
                           ? "Chưa trả lời"
                           : typing
-                            ? s.feedback.answer
-                            : task.options?.find(
-                                (o) => o.id === s.feedback.answer,
-                              )?.[task.field]}
+                            ? <>{s.feedback.answer}<TypedReading text={s.feedback.answer} pool={pool} submitted /></>
+                            : <StudyText word={task.options?.find(o => o.id === s.feedback.answer)} field={task.field} />}
                       </b>
                     </div>
                   )}
                   <label>English</label>
                   <h1>
-                    {word.en} {word.pos && "(" + word.pos + ")"}
+                    <StudyText word={word} field="en" />
                   </h1>
-                  {word.ipa && <p className="word-ipa">{word.ipa}</p>}
                   <hr />
                   <label>Vietnamese</label>
-                  <h2>{word.vi}</h2>
+                  <h2><StudyText word={word} field="vi" /></h2>
                   {clue && (
                     <>
                       <hr />
@@ -470,15 +507,11 @@ function StudyRound({
                       <div className="listen">
                         <Speaker play={play} />
                         {clue}
-                        {reveal && <strong>{word.en}</strong>}
+                        {reveal && <strong><StudyText word={word} field="en" /></strong>}
                       </div>
                     ) : (
                       <div className="text-prompt">
-                        {speed && word.pos ? "(" + word.pos.replace(/\.$/, "") + ".) " : ""}
-                        {word[task.prompt]}
-                        {!speed && task.prompt === "en" && word.pos
-                          ? " (" + word.pos + ")"
-                          : ""}
+                        <StudyText word={word} field={task.prompt} />
                         {!speed && clue}
                       </div>
                     )}
@@ -498,6 +531,7 @@ function StudyRound({
                           value={feedback ? (s.feedback.answer ?? "") : typed}
                           onChange={(e) => type(e.target.value)}
                         />
+                        <TypedReading text={feedback ? s.feedback.answer : typed} pool={pool} submitted={feedback} />
                         <div className="letters">
                           {letters.map((l) => (
                             <button
@@ -551,10 +585,7 @@ function StudyRound({
                             }
                           >
                             <kbd>{i + 1}</kbd>
-                            {o[task.field]}
-                            {!speed && task.field === "en" && o.pos
-                              ? " (" + o.pos + ")"
-                              : ""}
+                            <StudyText word={o} field={task.field} />
                           </button>
                         ))}
                       </div>
@@ -581,7 +612,7 @@ function StudyRound({
                         ? "yes"
                         : ""
                   }
-                  disabled={feedback && s.feedback.ok}
+                  disabled={feedback}
                   onClick={() =>
                     nextEnabled
                       ? advance()

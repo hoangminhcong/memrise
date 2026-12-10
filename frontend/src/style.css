@@ -186,6 +186,17 @@ button:disabled:not(.right, .wrong, .muted) {
   margin-top: 6px;
   padding: 14px;
 }
+.password-field { position: relative; margin-top: 7px; }
+.password-field input { padding-right: 48px; }
+.password-field input::-ms-reveal { display: none; }
+.password-field button {
+  position: absolute; top: 0; bottom: 0; right: 3px;
+  width: 42px; display: grid; place-items: center; padding: 0;
+  border: 0; background: transparent;
+}
+.remember-login { display: flex; align-items: center; gap: 9px; font-size: 14px; }
+.remember-login input { width: auto; margin: 0; accent-color: #147760; }
+.course-heading, .course-heading .actions { flex-wrap: wrap; gap: 10px; }
 .library-head {
   background: var(--ink);
   color: #fffdf5;
@@ -619,6 +630,15 @@ button:disabled:not(.right, .wrong, .muted) {
   font-weight: 450;
   margin: 0 0 30px;
 }
+.study-ipa {
+  display: block;
+  margin-top: .25em;
+  font-size: .78em;
+  font-weight: 450;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.study-pos { font-size: .8em; font-weight: 500; }
 .text-prompt {
   text-align: center;
   font-size: clamp(24px, 2vw, 36px);
@@ -827,10 +847,16 @@ button:disabled:not(.right, .wrong, .muted) {
 .time-track i {
   background: #d85a69;
   transform-origin: left;
+}
+.time-track .draining {
   animation: drain linear forwards;
 }
-.time-track i:only-child:not([style]) {
-  animation: none;
+.time-track .refilling {
+  animation: refill linear both;
+}
+@keyframes refill {
+  from { transform: scaleX(var(--remaining)); }
+  to { transform: scaleX(1); }
 }
 @keyframes drain {
   to {

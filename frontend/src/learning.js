@@ -1,8 +1,6 @@
 // A turn advances on an introduction or an answer. Feedback cards do not consume a turn.
 export const timing = {
-  correct: 1550,
-  wrong: 1650,
-  speedAnswer: 1050,
+  feedback: 3000,
   speedQuestion: 6000,
   countdown: 1000,
 };
@@ -14,13 +12,21 @@ export const example = [
   ["fold", "gấp (giấy, quần áo)", "v", "crease, bend"],
 ];
 const spares = [
-  ["deliver", "giao hàng, phân phối"],
-  ["inspect", "kiểm tra, thanh tra"],
-  ["arrange", "sắp xếp, bố trí"],
-  ["replace", "thay thế"],
-  ["assemble", "lắp ráp, tập hợp"],
-  ["adjust", "điều chỉnh"],
-].map(([en, vi], i) => ({ id: -1 - i, en, vi, pos: "v" }));
+  ["deliver", "giao hàng, phân phối", "/dɪˈɫɪvɝ/"],
+  ["inspect", "kiểm tra, thanh tra", "/ˌɪnˈspɛkt/"],
+  ["arrange", "sắp xếp, bố trí", "/ɝˈeɪndʒ/"],
+  ["replace", "thay thế", "/ˌɹiˈpɫeɪs/"],
+  ["assemble", "lắp ráp, tập hợp", "/əˈsɛmbəɫ/"],
+  ["adjust", "điều chỉnh", "/əˈdʒəst/"],
+].map(([en, vi, ipa], i) => ({ id: -1 - i, en, vi, ipa, pos: "v" }));
+
+export function refreshStudyWords(session, pool) {
+  const current = new Map([...spares, ...pool].map(w => [w.id, w]));
+  session.words = session.words.map(w => ({ ...w, ...current.get(w.id), level: w.level }));
+  if (session.task?.options)
+    session.task.options = session.task.options.map(w => current.get(w.id) || w);
+  return session;
+}
 
 export function shuffle(items) {
   const out = [...items];
@@ -220,7 +226,8 @@ export function speedNext(s, pool) {
 }
 export function speedGrade(s, answer) {
   if (s.phase !== "question") return s;
-  const accepted = Date.now() < s.deadline ? answer : null;
+  const remaining = Math.max(0, Math.min(1, (s.deadline - Date.now()) / timing.speedQuestion));
+  const accepted = remaining > 0 ? answer : null;
   const ok = accepted === s.task.id;
   return {
     ...s,
@@ -228,6 +235,6 @@ export function speedGrade(s, answer) {
     index: s.index + 1,
     lives: s.lives - (ok ? 0 : 1),
     correct: s.correct + (ok ? 1 : 0),
-    feedback: { ok, answer: accepted },
+    feedback: { ok, answer: accepted, remaining },
   };
 }

@@ -31,6 +31,16 @@ class LibraryController {
     return library.pot(account.id(), id, data);
   }
 
+  @PostMapping("/courses/{id}/title")
+  void renameCourse(@SessionAttribute Account account, @PathVariable long id, @Valid @RequestBody Title data) {
+    library.renameCourse(account.id(), id, data);
+  }
+
+  @PostMapping("/courses/{id}/delete")
+  void deleteCourse(@SessionAttribute Account account, @PathVariable long id) {
+    library.deleteCourse(account.id(), id);
+  }
+
   @GetMapping("/pots/{id}/words")
   List<Word> words(@SessionAttribute Account account, @PathVariable long id) {
     return library.words(account.id(), id);

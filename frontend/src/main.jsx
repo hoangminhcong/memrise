@@ -21,6 +21,11 @@ function Brand() {
   );
 }
 function Auth({ onAuth }) {
+  const [savedEmail] = useState(() => {
+    try { return localStorage.getItem("vuontu:login-email") || ""; } catch { return ""; }
+  });
+  const [remember, setRemember] = useState(Boolean(savedEmail));
+  const [visible, setVisible] = useState(false);
   const [register, mode] = useState(false),
     [error, err] = useState(""),
     [busy, setBusy] = useState(false);
@@ -30,12 +35,21 @@ function Auth({ onAuth }) {
     setBusy(true);
     err("");
     try {
-      await onAuth(
-        await api(
-          "/auth/" + (register ? "register" : "login"),
-          Object.fromEntries(new FormData(e.target)),
-        ),
-      );
+      const credentials = Object.fromEntries(new FormData(e.currentTarget));
+      const account = await api("/auth/" + (register ? "register" : "login"), credentials);
+      if (!register) {
+        try {
+          if (remember) localStorage.setItem("vuontu:login-email", account.email);
+          else localStorage.removeItem("vuontu:login-email");
+        } catch { /* Autofill also works without local storage. */ }
+        if (remember && window.PasswordCredential && navigator.credentials?.store) {
+          try {
+            const login = new PasswordCredential({ id: account.email, password: credentials.password });
+            navigator.credentials.store(login).catch(() => {});
+          } catch { /* Use the browser's normal password-manager prompt. */ }
+        }
+      }
+      onAuth(account);
     } catch (ex) {
       err(ex.message);
     } finally {
@@ -61,6 +75,7 @@ function Auth({ onAuth }) {
                 className={Number(register) === i ? "active" : ""}
                 onClick={() => {
                   mode(!!i);
+                  setVisible(false);
                   err("");
                 }}
               >
@@ -69,29 +84,45 @@ function Auth({ onAuth }) {
             ))}
           </div>
           <h1>{register ? "Tạo tài khoản" : "Đăng nhập"}</h1>
-          <form onSubmit={submit}>
+          <form key={register ? "register" : "login"} method="post" autoComplete="on" onSubmit={submit}>
             <label>
               Email
               <input
                 name="email"
                 type="email"
-                autoComplete="email"
+                autoComplete="username"
+                defaultValue={register ? "" : savedEmail}
                 required
                 maxLength={254}
               />
             </label>
-            <label>
-              Mật khẩu
-              <input
-                name="password"
-                type="password"
-                autoComplete={register ? "new-password" : "current-password"}
-                required
-                minLength={8}
-                maxLength={128}
-                placeholder={register ? "Ít nhất 8 ký tự" : ""}
-              />
-            </label>
+            <div>
+              <label htmlFor="auth-password">Mật khẩu</label>
+              <div className="password-field">
+                <input
+                  id="auth-password"
+                  name="password"
+                  type={visible ? "text" : "password"}
+                  autoComplete={register ? "new-password" : "current-password"}
+                  required
+                  minLength={8}
+                  maxLength={128}
+                  placeholder={register ? "Ít nhất 8 ký tự" : ""}
+                />
+                <button type="button" aria-label={visible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                  aria-pressed={visible} onClick={() => setVisible(v => !v)}>
+                  <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+                    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                    {visible && <path d="m3 3 18 18"/>}
+                  </svg>
+                </button>
+              </div>
+            </div>
+            {!register && <label className="remember-login">
+              <input type="checkbox" checked={remember} onChange={e => setRemember(e.target.checked)} />
+              Lưu mật khẩu trên trình duyệt này
+            </label>}
             {error && <p role="alert">{error}</p>}
             <button className="primary" disabled={busy}>
               {busy ? "Đang xử lý…" : register ? "Tạo tài khoản" : "Đăng nhập"}{" "}
@@ -613,14 +644,20 @@ function Library({ account, logout }) {
           </>
         ) : (
           <>
-            <div className="section-title">
+            <div className="section-title course-heading">
               <h2>{course ? "Các chậu cây" : "Thư viện khóa học"}</h2>
-              <button
-                className="primary"
-                onClick={() => setModal(course ? "pot" : "course")}
-              >
-                ＋ Tạo {course ? "chậu cây" : "khóa học"}
-              </button>
+              <div className="actions">
+                {course && <>
+                  <button onClick={() => setEditing({scope: "course", action: "title", item: course})}>Đổi tên khóa học</button>
+                  <button onClick={() => setEditing({scope: "course", action: "delete", item: course})}>Xóa khóa học</button>
+                </>}
+                <button
+                  className="primary"
+                  onClick={() => setModal(course ? "pot" : "course")}
+                >
+                  ＋ Tạo {course ? "chậu cây" : "khóa học"}
+                </button>
+              </div>
             </div>
             {!(course ? course.pots : courses).length ? (
               <section className="blank">
@@ -661,6 +698,7 @@ function Library({ account, logout }) {
         )}
       </main>
       {editing && <GardenDialog {...editing} close={() => setEditing(null)} saved={() => {
+        if (editing.scope === "course" && editing.action === "delete") go("/courses");
         setEditing(null);
         reload(n => n + 1);
       }}/>}

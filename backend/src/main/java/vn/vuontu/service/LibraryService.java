@@ -11,11 +11,11 @@ import vn.vuontu.model.Library.*;
 @Service
 public class LibraryService {
   private final JdbcTemplate db;
-  private final PronunciationService pronunciations;
+  private final EnglishDictionary dictionary;
 
-  public LibraryService(JdbcTemplate db, PronunciationService pronunciations) {
+  public LibraryService(JdbcTemplate db, EnglishDictionary dictionary) {
     this.db = db;
-    this.pronunciations = pronunciations;
+    this.dictionary = dictionary;
   }
 
   public List<Course> list(long user) {
@@ -65,6 +65,25 @@ public class LibraryService {
         HttpStatus.NOT_FOUND, "Không tìm thấy mục này trong tài khoản của bạn.");
   }
 
+  public void renameCourse(long user, long course, Title title) {
+    if (db.update("update vuontu.course set title=? where id=? and owner_id=?",
+        title.title().strip(), course, user) == 0) throw missing();
+  }
+
+  @Transactional
+  public void deleteCourse(long user, long course) {
+    if (db.queryForList("select id from vuontu.course where id=? and owner_id=? for update",
+        Long.class, course, user).isEmpty()) throw missing();
+    db.queryForList("select id from vuontu.pot where course_id=? order by id for update",
+        Long.class, course);
+    db.update("delete from vuontu.word where pot_id in (select id from vuontu.pot where course_id=?)", course);
+    db.update("delete from vuontu.pot where course_id=?", course);
+    if (Boolean.TRUE.equals(db.queryForObject(
+        "select to_regclass('vuontu.legacy_folder_import') is not null", Boolean.class)))
+      db.update("delete from vuontu.legacy_folder_import where course_id=?", course);
+    db.update("delete from vuontu.course where id=? and owner_id=?", course, user);
+  }
+
   @Transactional
   public long pot(long user, long course, NewPot pot) {
     var ids =
@@ -93,7 +112,7 @@ public class LibraryService {
             word.vi().strip(),
             word.pos().strip(),
             Objects.toString(word.clue(), "").strip(),
-            pronunciations.resolve(word.en(), word.ipa()),
+            dictionary.resolve(word.en(), word.ipa()),
             firstBatch + rows.size() / 5,
             Objects.toString(word.synonyms(), "").strip()
           });
@@ -151,9 +170,9 @@ select exists(select 1 from vuontu.pot p join vuontu.course c on c.id=p.course_i
                 rs.getLong(1),
                 rs.getString(2),
                 rs.getString(3),
-                rs.getString(4),
+                dictionary.partOfSpeech(rs.getString(2), rs.getString(4)),
                 rs.getString(5),
-                pronunciations.resolve(rs.getString(2), rs.getString(6)),
+                dictionary.resolve(rs.getString(2), rs.getString(6)),
                 rs.getInt(7),
                 rs.getInt(8), rs.getString(9)),
         pot);

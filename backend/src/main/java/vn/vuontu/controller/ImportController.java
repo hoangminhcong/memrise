@@ -11,14 +11,14 @@ import vn.vuontu.model.Library.Entry;
 import vn.vuontu.model.Library.Account;
 import vn.vuontu.model.Library.PronunciationRequest;
 import vn.vuontu.service.ImageVocabularyService;
-import vn.vuontu.service.PronunciationService;
+import vn.vuontu.service.EnglishDictionary;
 
 @RestController
 class ImportController {
   private final ImageVocabularyService scanner;
-  private final PronunciationService pronunciations;
+  private final EnglishDictionary pronunciations;
 
-  ImportController(ImageVocabularyService scanner, PronunciationService pronunciations) {
+  ImportController(ImageVocabularyService scanner, EnglishDictionary pronunciations) {
     this.scanner = scanner;
     this.pronunciations = pronunciations;
   }

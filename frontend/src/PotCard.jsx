@@ -49,11 +49,12 @@ export function PotCard({ pot, index, href, now, edit }) {
   </article>;
 }
 
-export function GardenDialog({ action, item, close, saved }) {
+export function GardenDialog({ action, item, scope = "pot", close, saved }) {
   const dialog = useRef(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
   useEffect(() => { dialog.current.showModal(); }, []);
-  const labels = { title: "Đổi tên chậu", date: "Sửa ngày héo", delete: "Xóa chậu", synonyms: "Từ đồng nghĩa" };
+  const noun = scope === "course" ? "khóa học" : "chậu";
+  const labels = { title: "Đổi tên " + noun, date: "Sửa ngày héo", delete: "Xóa " + noun, synonyms: "Từ đồng nghĩa" };
   const initial = action === "date" && item.nextWitherAt
     ? new Date(Date.parse(item.nextWitherAt) + 25200000).toISOString().slice(0, 16)
     : item[action] || "";
@@ -66,21 +67,23 @@ export function GardenDialog({ action, item, close, saved }) {
     try {
       if (action === "synonyms") await api("/words/" + item.id + "/synonyms", { synonyms: value });
       else if (action === "date") await api("/pots/" + item.id + "/wither-date", { nextWitherAt: new Date(value + ":00+07:00").toISOString() });
-      else await api("/pots/" + item.id + "/" + action, action === "title" ? { title: value } : {});
+      else await api((scope === "course" ? "/courses/" : "/pots/") + item.id + "/" + action, action === "title" ? { title: value } : {});
       saved();
     } catch (ex) { setError(ex.message); setBusy(false); }
   }
   return <dialog ref={dialog} className="garden-dialog" aria-labelledby="garden-action" onCancel={e => { e.preventDefault(); if (!busy) close(); }}>
     <form onSubmit={submit}>
       <h2 id="garden-action">{labels[action]}</h2>
-      {action === "delete" ? <p>Xóa chậu <b>{item.title}</b> cùng {item.total} từ và tiến độ học của chậu?</p>
+      {action === "delete" ? <p>Xóa {noun} <b>{item.title}</b> cùng {scope === "course"
+        ? item.pots.length + " chậu cây, toàn bộ từ vựng và tiến độ học"
+        : item.total + " từ và tiến độ học của chậu"}?</p>
         : locked ? <p>Chậu {item.title} sẽ có lịch héo sau khi học hết từ và thắng hai lượt Speed Review.</p>
-        : <label>{action === "date" ? "Ngày và giờ héo (giờ Việt Nam)" : action === "title" ? "Tên chậu" : item.en}
+        : <label>{action === "date" ? "Ngày và giờ héo (giờ Việt Nam)" : action === "title" ? "Tên " + noun : item.en}
           <input autoFocus name="value" type={action === "date" ? "datetime-local" : "text"} defaultValue={initial} maxLength={action === "title" ? 120 : 1500} required={action !== "synonyms"}/>
         </label>}
       {error && <p role="alert">{error}</p>}
       <div className="actions"><button type="button" disabled={busy} onClick={close}>{locked ? "Đóng" : "Hủy"}</button>
-      {!locked && <button className={action === "delete" ? "danger" : "primary"} disabled={busy}>{action === "delete" ? "Xóa chậu" : "Lưu"}</button>}</div>
+      {!locked && <button className={action === "delete" ? "danger" : "primary"} disabled={busy}>{action === "delete" ? labels.delete : "Lưu"}</button>}</div>
     </form>
   </dialog>;
 }

@@ -14,21 +14,36 @@ import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
 @Service
-public class PronunciationService {
+public class EnglishDictionary {
   private static final Pattern WORD_BREAK = Pattern.compile("[\\p{Z}\\s‐‑-]+");
-  private final Map<String, String> dictionary = new HashMap<>();
+  private final Map<String, String> dictionary;
+  private final Map<String, String> partsOfSpeech;
 
-  public PronunciationService() throws IOException {
-    var resource = new ClassPathResource("pronunciation/en_US.txt.gz");
+  public EnglishDictionary() throws IOException {
+    dictionary = load("en_US.txt.gz", false);
+    partsOfSpeech = load("wordnet-pos.tsv.gz", true);
+  }
+
+  private static Map<String, String> load(String filename, boolean shareValues) throws IOException {
+    var resource = new ClassPathResource("pronunciation/" + filename);
+    var entries = new HashMap<String, String>();
     try (var stream = resource.getInputStream();
         var gzip = new GZIPInputStream(stream);
         var reader = new BufferedReader(new InputStreamReader(gzip, StandardCharsets.UTF_8))) {
       String line;
       while ((line = reader.readLine()) != null) {
         int tab = line.indexOf('\t');
-        dictionary.put(line.substring(0, tab), line.substring(tab + 1));
+        String value = line.substring(tab + 1);
+        entries.put(line.substring(0, tab), shareValues ? value.intern() : value);
       }
     }
+    return entries;
+  }
+
+  public String partOfSpeech(String english, String supplied) {
+    if (supplied != null && !supplied.isBlank()) return supplied.strip();
+    String key = english.strip().toLowerCase(Locale.ROOT).replace('’', '\'');
+    return partsOfSpeech.getOrDefault(key, "");
   }
 
   public String resolve(String english, String supplied) {

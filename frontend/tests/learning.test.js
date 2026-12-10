@@ -9,6 +9,8 @@ import {
   startSpeed,
   speedNext,
   speedGrade,
+  timing,
+  refreshStudyWords,
 } from "../src/learning.js";
 const words = example.map(([en, vi, pos], i) => ({
   id: i + 1,
@@ -85,6 +87,23 @@ test("a speed deadline costs one heart and repeated input is ignored", () => {
     assert.equal(speedGrade(s, s.task.id), s);
   }
   assert.equal(speedNext(s, words).phase, "finished");
+});
+test("speed feedback refills from the remaining fraction for three seconds", t => {
+  t.mock.method(Date, "now", () => 10000);
+  const question = speedNext(startSpeed(words), words);
+  question.deadline = 10000 + timing.speedQuestion / 4;
+  assert.equal(speedGrade(question, question.task.id).feedback.remaining, 0.25);
+  question.deadline = 9000;
+  assert.equal(speedGrade(question, question.task.id).feedback.remaining, 0);
+  assert.equal(timing.feedback, 3000);
+});
+test("restoring an old question refreshes vocabulary while preserving learning progress", () => {
+  const session = { words: [{...words[0], level: 2, last: 5}], task: {options: [words[0], {id: -1}]} };
+  refreshStudyWords(session, [{...words[0], ipa: "/example/"}]);
+  assert.equal(session.words[0].level, 2);
+  assert.equal(session.words[0].last, 5);
+  assert.equal(session.task.options[0].ipa, "/example/");
+  assert.ok(session.task.options[1].ipa);
 });
 test("an image import preserves a partially learned group at the end of a pot", () => {
   const original = words.slice(0, 2).map((w) => ({ ...w, batch: 0, level: 3 }));

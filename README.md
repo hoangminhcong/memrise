@@ -14,8 +14,9 @@ Cần Node.js 22.12 trở lên, JDK 17 trở lên, Maven 3.9 và Python có pip.
 
 - **Học bình thường** chia từ theo thứ tự nhập thành nhóm 5. Nhóm cuối có thể có 1–4 từ. Round 1 giới thiệu theo cặp, tăng từ cấp 0 lên 3 và nạp từ mới dần. Round 2 xáo thứ tự, xoay tối đa 4 từ, bổ sung từ kế khi có từ đạt cấp 6. Câu cuối mỗi từ yêu cầu gõ tiếng Anh.
 - Bộ chọn ưu tiên từ đủ khoảng cách lượt. Sau đáp án đúng, khoảng cách mục tiêu là 3 lượt. Sau đáp án sai hoặc thẻ giới thiệu, khoảng cách là 2. Khi còn quá ít từ, bộ chọn dùng từ lâu nhất chưa xuất hiện. Trả lời sai mở thẻ chữa bài và giữ cấp.
-- Thẻ giới thiệu và thẻ chữa bài chờ Enter hoặc nút Tiếp tục. Đáp án đúng được giữ 1,55 giây. Đáp án sai chuyển sang thẻ chữa sau khoảng 1,65 giây, hoặc ngay khi bấm Next. Có phím 1–4 để chọn và Ctrl+R để nghe lại.
-- **Speed Review** xáo các từ trong chậu, đếm ngược 3–2–1, cho khoảng 6 giây mỗi câu và 3 tim. Một đáp án sai hoặc hết giờ mất 1 tim. Phản hồi màu kéo dài 1,05 giây. Mỗi đáp án đúng được 200 điểm. Phiên kết thúc khi hết từ hoặc hết tim.
+- Sau mỗi đáp án, màn hình giữ phản hồi 3 giây. Thẻ giới thiệu và thẻ chữa bài chờ Enter hoặc nút Tiếp tục. Có phím 1–4 để chọn và Ctrl+R để nghe lại.
+- **Speed Review** xáo các từ trong chậu, đếm ngược 3–2–1, cho khoảng 6 giây mỗi câu và 3 tim. Một đáp án sai hoặc hết giờ mất 1 tim. Thanh thời gian tăng dần từ mức còn lại lên đầy trong 3 giây phản hồi. Mỗi đáp án đúng được 200 điểm. Phiên kết thúc khi hết từ hoặc hết tim.
+- Khi bắt đầu học, trình duyệt tải trước âm thanh của nhóm từ hiện tại. Trong Speed Review, danh sách tải là các từ trong chậu. Từ tiếng Anh kèm IPA, nghĩa tiếng Việt kèm từ loại. Khi một mục thiếu từ loại, app tra các từ loại có trong [Princeton WordNet](https://wordnet.princeton.edu/).
 - App lưu lượt học thường trên trình duyệt theo tài khoản và chậu. Khi xong từng round, app ghi cấp 3 hoặc 6 lên PostgreSQL. Đăng nhập từ thiết bị khác tiếp tục từ mốc round gần nhất. Kỷ lục Speed Review lưu riêng cho từng chậu.
 - Python edge-tts phát giọng en-US-JennyNeural qua IPv4. Lần tạo đầu cần mạng. Các file MP3 đã tạo nằm trong `.local/audio` và được dùng lại qua API có kiểm tra phiên đăng nhập.
 
