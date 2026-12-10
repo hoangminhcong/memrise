@@ -119,7 +119,6 @@ function StudyRound({
         : { phase: "complete" },
   );
   const [typed, type] = useState(""),
-    [hint, setHint] = useState(0),
     [keys, help] = useState(false),
     [reveal, revealWord] = useState(false);
   const [saveState, save] = useState(""),
@@ -169,7 +168,6 @@ function StudyRound({
   }, [s, speed, key]);
   useEffect(() => {
     type("");
-    setHint(0);
     revealWord(false);
     if (question && typing) input.current?.focus();
   }, [task.id, s.turn, s.index, s.phase === "question"]);
@@ -523,15 +521,6 @@ function StudyRound({
                           )}
                           <button
                             disabled={feedback}
-                            onClick={() => {
-                              setHint(Math.min(hint + 1, word.en.length));
-                              input.current?.focus();
-                            }}
-                          >
-                            Gợi ý
-                          </button>
-                          <button
-                            disabled={feedback}
                             aria-label="Xóa một ký tự"
                             onClick={() => {
                               type(typed.slice(0, -1));
@@ -541,13 +530,6 @@ function StudyRound({
                             ⌫
                           </button>
                         </div>
-                        {hint > 0 && (
-                          <p className="hint">
-                            {[...word.en]
-                              .map((c, i) => (i < hint || c === " " ? c : "_"))
-                              .join("")}
-                          </p>
-                        )}
                       </div>
                     ) : (
                       <div

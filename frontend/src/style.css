@@ -773,11 +773,6 @@ button:disabled:not(.right, .wrong, .muted) {
   font-size: 19px;
   border-radius: 10px;
 }
-.hint {
-  text-align: center;
-  margin-top: 17px;
-  letter-spacing: 4px;
-}
 .audio-issue {
   font-size: 14px;
   color: #865231;
