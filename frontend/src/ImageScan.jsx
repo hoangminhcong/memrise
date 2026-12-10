@@ -93,7 +93,7 @@ export default function ImageScan({ busy, scanning, setScanning, add }) {
       <label htmlFor="vocab-photo">Nhập từ vựng bằng AI</label>
       <p>
         Chọn ảnh JPG, PNG hoặc WebP. Cắt sát phần từ vựng để dễ đọc chữ nhỏ.
-        Ảnh lớn được thu nhỏ trước khi gửi tới Gemini hoặc Groq.
+        Ảnh lớn được thu nhỏ trước khi quét. Máy chủ mặc định ưu tiên Groq.
       </p>
       <input
         id="vocab-photo"

@@ -170,18 +170,20 @@ public class ImageVocabularyService {
     String encoded = Base64.getEncoder().encodeToString(bytes);
     var google = inTurn(keys(googleKeys, configuredKey, "GEMINI_API_KEY"), googleTurn);
     var groq = inTurn(keys(groqKeys, "", "GROQ_API_KEY"), groqTurn);
+    String missingGroq = "Groq chưa có khóa trên máy chủ. Hãy đặt GROQ_API_KEYS trong Environment của backend.";
     if (google.isEmpty() && groq.isEmpty())
-      throw new ResponseStatusException(
-          HttpStatus.SERVICE_UNAVAILABLE, "Chưa cấu hình khóa quét ảnh.");
+      throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, missingGroq);
     var failures = new LinkedHashMap<String, Failure>();
     List<Entry> words = null;
-    if (preferGroq) {
+    int nextGemini = 0;
+    if (!preferGroq && !google.isEmpty()) {
+      words = tryGemini(geminiModels.get(0), google, failures, mime, encoded);
+      nextGemini = 1;
+    }
+    if (words == null)
       words = tryProvider("Groq", groqModel, groq, failures, key -> groq(key, mime, encoded));
-      if (words == null) words = tryGeminiModels(google, failures, mime, encoded);
-    } else {
-      words = tryGeminiModels(google, failures, mime, encoded);
-      if (words == null)
-        words = tryProvider("Groq", groqModel, groq, failures, key -> groq(key, mime, encoded));
+    while (words == null && !google.isEmpty() && nextGemini < geminiModels.size()) {
+      words = tryGemini(geminiModels.get(nextGemini++), google, failures, mime, encoded);
     }
     if (words == null) {
       long now = System.currentTimeMillis();
@@ -192,22 +194,16 @@ public class ImageVocabularyService {
       boolean limited =
           !failures.isEmpty() && failures.values().stream().allMatch(f -> f.status() == 429);
       throw new ResponseStatusException(
-          limited ? HttpStatus.TOO_MANY_REQUESTS : HttpStatus.SERVICE_UNAVAILABLE, reasons + ".");
+          limited ? HttpStatus.TOO_MANY_REQUESTS : HttpStatus.SERVICE_UNAVAILABLE,
+          (groq.isEmpty() ? missingGroq + " " : "") + reasons + ".");
     }
     cache.put(cacheKey, new Cached(System.currentTimeMillis() + 1800000, List.copyOf(words)));
     return words;
   }
 
-  private List<Entry> tryGeminiModels(
-      List<String> google, Map<String, Failure> failures, String mime, String encoded) {
-    if (google.isEmpty()) return null;
-    for (String selected : geminiModels) {
-      var words =
-          tryProvider(
-              "Gemini", selected, google, failures, key -> gemini(selected, key, mime, encoded));
-      if (words != null) return words;
-    }
-    return null;
+  private List<Entry> tryGemini(
+      String model, List<String> keys, Map<String, Failure> failures, String mime, String encoded) {
+    return tryProvider("Gemini", model, keys, failures, key -> gemini(model, key, mime, encoded));
   }
 
   private boolean cooling(String scope) {
@@ -354,7 +350,6 @@ public class ImageVocabularyService {
     generationConfig.put("responseMimeType", "application/json");
     generationConfig.put("responseSchema", schema);
     generationConfig.put("maxOutputTokens", 4096);
-    generationConfig.put("thinkingConfig", Map.of("thinkingBudget", 0));
     var body =
         Map.of(
             "contents",
