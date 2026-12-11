@@ -95,7 +95,7 @@ test("speed feedback refills from the remaining fraction in 1.3 seconds", t => {
   assert.equal(speedGrade(question, question.task.id).feedback.remaining, 0.25);
   question.deadline = 9000;
   assert.equal(speedGrade(question, question.task.id).feedback.remaining, 0);
-  assert.equal(timing.feedback, 3000);
+  assert.equal(timing.feedback, 1300);
   assert.equal(timing.speedFeedback, 1300);
 });
 test("restoring an old question refreshes vocabulary while preserving learning progress", () => {
