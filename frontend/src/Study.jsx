@@ -450,7 +450,7 @@ function StudyRound({
                   />
                 ) : (
                   <i key={"refill-" + s.index} className="refilling"
-                    style={{ "--remaining": s.feedback.remaining, animationDuration: timing.speedFeedback + "ms" }} />
+                    style={{ "--remaining": s.feedback.remaining, animationDuration: timing.speedRefill + "ms" }} />
                 )}
               </div>
               <p className="correct-count">

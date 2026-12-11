@@ -2,6 +2,7 @@
 export const timing = {
   feedback: 1300,
   speedFeedback: 1300,
+  speedRefill: 650,
   speedQuestion: 6000,
   countdown: 1000,
 };
