@@ -655,21 +655,64 @@ button:disabled:not(.right, .wrong, .muted) {
 .options.vertical {
   grid-template-columns: 1fr;
 }
-.options button,
+.answer-face,
 .letters button {
   background: var(--cream);
   border: 1.5px solid #b5b3b3;
   border-radius: 14px;
+}
+.letters button {
   box-shadow: 0 5px 0 var(--shadow);
 }
 .options button {
   position: relative;
+  display: grid;
   min-height: 78px;
-  padding: 15px 34px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
   font-weight: 550;
   font-size: clamp(17px, 1.24vw, 23px);
   line-height: 1.24;
   overflow-wrap: anywhere;
+}
+.options button:active:not(:disabled) { transform: none; }
+.options button::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--answer-edge, var(--shadow));
+  transform: translateY(5px);
+  pointer-events: none;
+}
+.answer-face {
+  position: relative;
+  display: grid;
+  align-items: center;
+  min-width: 0;
+  padding: 15px 34px;
+  border-radius: inherit;
+  pointer-events: none;
+  transition: transform 120ms ease-out;
+}
+.options button:enabled:active .answer-face {
+  transform: translateY(4px);
+  transition-duration: 55ms;
+}
+.options button[data-chosen] .answer-face {
+  animation: answer-release 200ms ease-out;
+}
+@keyframes answer-release {
+  0%, 18% { transform: translateY(4px); }
+  72% { transform: translateY(-0.7px); }
+  100% { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .answer-face, .options button[data-chosen] .answer-face { transition: none; animation: none; }
+  .options button:enabled:active .answer-face { transform: none; filter: brightness(.94); }
 }
 .options kbd {
   position: absolute;
@@ -687,20 +730,27 @@ button:disabled:not(.right, .wrong, .muted) {
     700 13px "Segoe UI",
     sans-serif;
 }
-.options button.right,
+.options button.right { --answer-edge: #38c89c; }
+.options button.wrong { --answer-edge: #d87582; }
+.options button.right .answer-face,
 .typing input.right {
   background: #95f3cf;
   border-color: #40c993;
+}
+.typing input.right {
   box-shadow: 0 4px 0 #38c89c;
 }
-.options button.wrong,
+.options button.wrong .answer-face,
 .typing input.wrong,
 .error-line {
   background: #facbd0;
   border-color: #da7986;
+}
+.typing input.wrong,
+.error-line {
   box-shadow: 0 4px 0 #d87582;
 }
-.options button.muted {
+.options button.muted .answer-face {
   background: #f8f8f8;
   color: #717176;
 }
@@ -1006,10 +1056,10 @@ button:disabled:not(.right, .wrong, .muted) {
   }
   .options button {
     min-height: 66px;
-    padding: 12px 10px 12px 30px;
     border-radius: 10px;
     font-size: 16px;
   }
+  .answer-face { padding: 12px 10px 12px 30px; }
   .options kbd {
     left: 6px;
     min-width: 16px;

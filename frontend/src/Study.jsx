@@ -573,6 +573,7 @@ function StudyRound({
                           <button
                             key={o.id}
                             disabled={!question}
+                            data-chosen={feedback && o.id === s.feedback.answer || undefined}
                             onClick={() => answer(o.id)}
                             className={
                               feedback
@@ -584,8 +585,10 @@ function StudyRound({
                                 : ""
                             }
                           >
-                            <kbd>{i + 1}</kbd>
-                            <StudyText word={o} field={task.field} />
+                            <span className="answer-face">
+                              <kbd>{i + 1}</kbd>
+                              <span><StudyText word={o} field={task.field} /></span>
+                            </span>
                           </button>
                         ))}
                       </div>
