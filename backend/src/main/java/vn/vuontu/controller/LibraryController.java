@@ -15,6 +15,18 @@ class LibraryController {
     this.library = library;
   }
 
+  @GetMapping("/library")
+  GardenLibrary garden(@SessionAttribute Account account) {
+    return library.garden(account.id());
+  }
+
+  @PostMapping("/activity")
+  Activity recordActivity(
+      @SessionAttribute Account account,
+      @RequestBody(required = false) ActivityRequest data) {
+    return library.recordActivity(account.id(), data == null ? null : data.completedAt());
+  }
+
   @GetMapping("/courses")
   List<Course> courses(@SessionAttribute Account account) {
     return library.list(account.id());

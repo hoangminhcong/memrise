@@ -71,3 +71,25 @@ create table if not exists vuontu.review_win (
  pot_id bigint not null references vuontu.pot on delete cascade,
  attempt_id uuid not null, primary key (pot_id, attempt_id)
 );
+
+alter table vuontu.course add column if not exists cover_image varchar(32);
+update vuontu.course set cover_image = case
+  when lower(title) like '%giao tiếp%' or lower(title) like '%giao tiep%' then 'flower-shelf'
+  when lower(title) like '%ielts%' then 'seedling'
+  else 'flower-bed'
+end where cover_image is null;
+alter table vuontu.course alter column cover_image set default 'flower-bed';
+alter table vuontu.course alter column cover_image set not null;
+
+alter table vuontu.pot add column if not exists plant_design varchar(32);
+update vuontu.pot set plant_design = (array['tulip-amber','tulip-coral','bluebell','lavender','cactus'])[1 + mod(abs(id), 5)::integer]
+  where plant_design is null;
+alter table vuontu.pot alter column plant_design set default 'tulip-amber';
+alter table vuontu.pot alter column plant_design set not null;
+
+create table if not exists vuontu.activity (
+ account_id bigint primary key references vuontu.account on delete cascade,
+ last_active_day date not null,
+ current_streak integer not null default 1,
+ longest_streak integer not null default 1
+);

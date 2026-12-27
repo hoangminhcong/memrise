@@ -23,10 +23,16 @@ const spares = [
 ].map(([en, vi, ipa], i) => ({ id: -1 - i, en, vi, ipa, pos: "v" }));
 
 export function refreshStudyWords(session, pool) {
-  const current = new Map([...spares, ...pool].map(w => [w.id, w]));
-  session.words = session.words.map(w => ({ ...w, ...current.get(w.id), level: w.level }));
+  const current = new Map([...spares, ...pool].map((w) => [w.id, w]));
+  session.words = session.words.map((w) => ({
+    ...w,
+    ...current.get(w.id),
+    level: w.level,
+  }));
   if (session.task?.options)
-    session.task.options = session.task.options.map(w => current.get(w.id) || w);
+    session.task.options = session.task.options.map(
+      (w) => current.get(w.id) || w,
+    );
   return session;
 }
 
@@ -160,6 +166,7 @@ export function next(previous, pool) {
   }
   if (s.correct === s.words.length * 3) {
     s.phase = "finished";
+    s.completedAt = Date.now();
     return s;
   }
   prepare(s);
@@ -211,7 +218,7 @@ export function startSpeed(words) {
 }
 export function speedNext(s, pool) {
   if (!s.lives || s.index === s.queue.length)
-    return { ...s, phase: "finished" };
+    return { ...s, phase: "finished", completedAt: Date.now() };
   const w = s.queue[s.index];
   return {
     ...s,
@@ -228,7 +235,10 @@ export function speedNext(s, pool) {
 }
 export function speedGrade(s, answer) {
   if (s.phase !== "question") return s;
-  const remaining = Math.max(0, Math.min(1, (s.deadline - Date.now()) / timing.speedQuestion));
+  const remaining = Math.max(
+    0,
+    Math.min(1, (s.deadline - Date.now()) / timing.speedQuestion),
+  );
   const accepted = remaining > 0 ? answer : null;
   const ok = accepted === s.task.id;
   return {

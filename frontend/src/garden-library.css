@@ -1,0 +1,600 @@
+.word-garden .garden-shell {
+  --brown: #54351e;
+  --muted-brown: #78614e;
+  --warm-edge: #eddcc5;
+  width: min(100%, 1232px);
+  margin: 0 auto;
+  padding: clamp(20px, 2.5vw, 40px) clamp(16px, 3vw, 34px) 60px;
+  color: var(--brown);
+}
+.word-garden .garden-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(16px, 2vw, 30px);
+  min-height: 235px;
+  padding: clamp(24px, 3vw, 42px);
+  border: 1px solid var(--warm-edge);
+  border-radius: 22px;
+  background: linear-gradient(108deg, #fffaf0, #fff3db 48%, #ffe3aa);
+  box-shadow: 0 11px 23px -11px #71471944, 0 2px 5px #71471910;
+}
+.word-garden .garden-scenery {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 86% -12%, #fff9cc 0 8%, transparent 8.5%),
+    repeating-conic-gradient(from 95deg at 86% -12%, transparent 0deg 12deg, #fff8dd66 12deg 19deg) right / 48% 100% no-repeat;
+}
+.word-garden .garden-scenery::before,
+.word-garden .garden-scenery::after {
+  content: "";
+  position: absolute;
+  bottom: -25px;
+  width: 180px;
+  height: 82px;
+  opacity: .34;
+  background: linear-gradient(0deg, transparent 40%, #d19b69 41% 53%, transparent 54%),
+    repeating-linear-gradient(90deg, #cf9869 0 11px, transparent 12px 25px);
+  mask-image: linear-gradient(to right, black 10%, transparent);
+  transform: skewY(15deg);
+}
+.word-garden .garden-scenery::after {
+  right: 0;
+  width: 270px;
+  transform: scaleX(-1) skewY(11deg);
+}
+.word-garden .garden-scenery img {
+  position: absolute;
+  width: 330px;
+  height: auto;
+  right: -42px;
+  bottom: -92px;
+  opacity: .53;
+}
+.word-garden .garden-avatar {
+  position: relative;
+  width: clamp(106px, 10.4vw, 152px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 4px solid #fffaf0;
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 55% 74%, #ffeebb, #ffcf69 79%, #f8bd5e);
+  box-shadow: 0 6px 12px #96531c29;
+}
+.word-garden .garden-avatar img {
+  position: absolute;
+  inset: 10% 7%;
+  display: block;
+  width: 86%;
+  height: 80%;
+  object-fit: contain;
+}
+.word-garden .garden-avatar .plant {
+  max-width: 90%;
+  max-height: 90%;
+}
+.word-garden .garden-intro {
+  min-width: 0;
+}
+.word-garden .garden-brand-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.word-garden .garden-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  color: #884412;
+  background: #ffdfad;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.word-garden .garden-logout {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border: 1px solid #e6c695;
+  border-radius: 999px;
+  background: #fff9ee;
+  color: #6f4a2b;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+  transition: background-color .18s, border-color .18s;
+}
+.word-garden .garden-logout:hover:not(:disabled) {
+  border-color: #d7aa66;
+  background: #ffedd0;
+  filter: none;
+}
+.word-garden .garden-crumb,
+.word-garden .garden-caption {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #72553e;
+  overflow-wrap: anywhere;
+}
+.word-garden .garden-crumb {
+  margin-top: 12px;
+}
+.word-garden .garden-crumb a {
+  font-weight: 750;
+  text-underline-offset: 3px;
+}
+.word-garden .garden-caption {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.word-garden .garden-intro h1 {
+  margin: 4px 0 8px;
+  color: #4b301d;
+  font-size: clamp(27px, 3vw, 42px);
+  font-weight: 850;
+  line-height: 1.15;
+  letter-spacing: -.026em;
+  overflow-wrap: anywhere;
+}
+.word-garden .garden-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 0;
+}
+.word-garden .garden-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  min-width: clamp(84px, 6.9vw, 107px);
+  min-height: 76px;
+  padding: 8px;
+  border: 1px solid #edc99b;
+  border-radius: 13px;
+  background: #fff6e5ef;
+  box-shadow: 0 3px 6px #a06a3021;
+}
+.word-garden .garden-stats dt {
+  color: #694c30;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+.word-garden .garden-stats dd {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.word-garden .garden-stats svg {
+  color: #6e883a;
+  fill: #c7dc75;
+}
+.word-garden .garden-stats > div:nth-child(2) svg {
+  color: #bb6080;
+  fill: #f3b4b4;
+}
+.word-garden .garden-stats > div:nth-child(3) svg {
+  color: #d87525;
+  fill: #ffc35b;
+}
+
+.word-garden .garden-content {
+  padding-top: clamp(28px, 3vw, 44px);
+}
+.word-garden .garden-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.word-garden .garden-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: clamp(23px, 2.15vw, 30px);
+  font-weight: 850;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+.word-garden .garden-heading h2 svg {
+  width: 27px;
+  height: 27px;
+  color: #648932;
+  fill: #d4df88;
+}
+.word-garden :is(.garden-command, .garden-create) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 7px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 800;
+  transition: background-color .18s, border-color .18s, box-shadow .18s, transform .18s;
+}
+.word-garden :is(.garden-command, .garden-create) svg {
+  flex: none;
+}
+.word-garden .garden-command {
+  border-color: #e4d5bd;
+  background: #fdf9f0;
+  color: #6b4f37;
+  box-shadow: 0 2px 3px #7449150e;
+}
+.word-garden .garden-command:hover {
+  border-color: #d7bd94;
+  background: #f8eedb;
+}
+.word-garden .garden-command.garden-delete {
+  border-color: #efd0cb;
+  background: #fff3f0;
+  color: #9d413c;
+}
+.word-garden .garden-command.garden-delete:hover {
+  border-color: #e7aaa5;
+  background: #ffebe8;
+}
+.word-garden .garden-create {
+  border-color: #d6a75d;
+  background: #ffe3ab;
+  box-shadow: 0 2px 5px #a16a201f;
+  color: #5f3918;
+}
+.word-garden .garden-create:hover:not(:disabled) {
+  border-color: #bb863b;
+  background: #ffda94;
+  filter: none;
+}
+.word-garden .garden-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: clamp(14px, 1.6vw, 22px);
+}
+.word-garden .garden-card,
+.word-garden .garden-add-card {
+  min-width: 0;
+  border-radius: 17px;
+  color: var(--brown);
+  transition: box-shadow .18s, border-color .18s;
+}
+.word-garden .garden-card {
+  display: flex;
+  flex-direction: column;
+  padding: clamp(8px, .85vw, 13px);
+  border: 1px solid var(--warm-edge);
+  background: linear-gradient(155deg, #fffefa, #f9f1e3);
+  box-shadow: 0 4px 10px #78491a0d, 0 2px 3px #78491a0a;
+  text-align: start;
+  text-decoration: none;
+  font-weight: 400;
+}
+.word-garden .garden-card:hover,
+.word-garden .garden-add-card:hover {
+  border-color: #d4a460;
+  box-shadow: 0 6px 17px #95621c24;
+}
+.word-garden .garden-shell :is(a, button):focus-visible {
+  outline: 3px solid #935816;
+  outline-offset: 3px;
+}
+.word-garden .garden-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1.34;
+  border-radius: 11px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 55%, #fff2db, #f3e2c7);
+}
+.word-garden .garden-art.flower-shelf,
+.word-garden .garden-art.seedling {
+  background: radial-gradient(ellipse at 52% 48%, #fffbef, #f7f0e0);
+}
+.word-garden .garden-art img {
+  position: absolute;
+  inset: 5%;
+  display: block;
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+}
+.word-garden .garden-art-badge {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100% - 16px);
+  padding: 3px 8px;
+  border: 1px solid #c7dcaa;
+  border-radius: 999px;
+  background: #fffef6ed;
+  color: #3f6b32;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.35;
+  box-shadow: 0 2px 4px #51462b15;
+}
+.word-garden .garden-art-badge svg {
+  flex: none;
+}
+.word-garden .garden-art-badge[data-wilted] {
+  border-color: #efd598;
+  background: #fff4de;
+  color: #8d531a;
+}
+.word-garden .garden-card-body {
+  display: flex;
+  flex: 1;
+  align-items: flex-start;
+  flex-direction: column;
+  width: 100%;
+  padding: 14px 9px 7px;
+}
+.word-garden .garden-card-body h3,
+.word-garden .garden-card-body strong {
+  font-size: clamp(17px, 1.3vw, 21px);
+  font-weight: 850;
+  line-height: 1.25;
+  margin: 0;
+  letter-spacing: -.018em;
+  overflow-wrap: anywhere;
+}
+.word-garden .garden-card-body p,
+.word-garden .garden-hint {
+  color: var(--muted-brown);
+  font-size: 13px;
+  line-height: 1.5;
+  margin: 3px 0 12px;
+}
+.word-garden .garden-meter {
+  display: flex;
+  width: 100%;
+  gap: 8px;
+  align-items: center;
+  margin-top: auto;
+  margin-bottom: 5px;
+  color: #476d34;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.word-garden .garden-meter progress {
+  flex: 1;
+  width: 0;
+  height: 7px;
+  appearance: none;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: #e7ebd6;
+  color: #528c39;
+}
+.word-garden .garden-meter progress::-webkit-progress-bar {
+  background: #e7ebd6;
+}
+.word-garden .garden-meter progress::-webkit-progress-value {
+  background: linear-gradient(90deg, #83ad4b, #428a49);
+  border-radius: 8px;
+}
+.word-garden .garden-meter progress::-moz-progress-bar {
+  background: linear-gradient(90deg, #83ad4b, #428a49);
+  border-radius: 8px;
+}
+.word-garden .garden-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  background: #ffebc8;
+  color: #79400f;
+  border-radius: 99px;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 650;
+}
+.word-garden .garden-suggestion .garden-status {
+  margin-top: auto;
+  background: #f7ecd9;
+}
+.word-garden .garden-add-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 180px;
+  padding: 16px;
+  background: linear-gradient(135deg, #fffbf4, #fcf4e8);
+  border: 2px dashed #efbd75;
+  color: #915315;
+  font-size: 15px;
+}
+.word-garden .garden-add-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 75px;
+}
+.word-garden .garden-add-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.word-garden .garden-add-art svg {
+  position: absolute;
+  left: 40%;
+  bottom: 13%;
+  padding: 3px;
+  border-radius: 7px;
+  background: #bc8658;
+  color: #fff8e9;
+  width: 25px;
+  height: 25px;
+  box-shadow: 0 2px 3px #70482566;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .word-garden .garden-card,
+  .word-garden .pot-card {
+    transition: translate .2s ease, box-shadow .2s ease, border-color .2s ease;
+  }
+  .word-garden .garden-card:hover,
+  .word-garden .pot-card:hover {
+    translate: 0 -3px;
+  }
+  .word-garden .garden-card:is(:hover, :focus-visible) .garden-art img,
+  .word-garden .pot-card:is(:hover, :focus-within) .pot-art .plant {
+    transform-origin: 50% 86%;
+    animation: garden-plant-sway 1.8s ease-in-out infinite;
+  }
+}
+@media (max-width: 900px) {
+  .word-garden .garden-banner {
+    grid-template-columns: auto minmax(0, 1fr);
+    min-height: auto;
+  }
+  .word-garden .garden-stats {
+    grid-column: 1 / -1;
+    width: min(100%, 380px);
+  }
+  .word-garden .garden-stats > div {
+    min-height: 62px;
+  }
+  .word-garden .garden-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 540px) {
+  .word-garden .garden-shell {
+    padding-inline: 14px;
+  }
+  .word-garden .garden-banner {
+    padding: 18px 14px;
+    gap: 14px;
+    border-radius: 17px;
+  }
+  .word-garden .garden-avatar {
+    width: clamp(65px, 20vw, 95px);
+    border-radius: 14px;
+    border-width: 3px;
+  }
+  .word-garden .garden-caption,
+  .word-garden .garden-crumb {
+    font-size: 12px;
+  }
+  .word-garden .garden-crumb {
+    margin-top: 7px;
+  }
+  .word-garden .garden-intro h1 {
+    font-size: 25px;
+  }
+  .word-garden .garden-stats {
+    width: 100%;
+    gap: 6px;
+  }
+  .word-garden .garden-stats > div {
+    min-width: 0;
+    min-height: 56px;
+    border-radius: 9px;
+  }
+  .word-garden .garden-stats dt {
+    font-size: 11px;
+  }
+  .word-garden .garden-stats dd {
+    font-size: 18px;
+    gap: 5px;
+  }
+  .word-garden .garden-stats dd svg {
+    width: 17px;
+    height: 17px;
+  }
+  .word-garden .garden-scenery img {
+    right: -30px;
+    bottom: -40px;
+    width: 150px;
+    opacity: .25;
+  }
+  .word-garden .garden-heading {
+    margin-bottom: 16px;
+  }
+  .word-garden :is(.garden-command, .garden-create) {
+    padding-inline: 11px;
+  }
+  .word-garden .garden-grid {
+    gap: 10px;
+  }
+  .word-garden .garden-card,
+  .word-garden .garden-add-card {
+    border-radius: 12px;
+  }
+  .word-garden .garden-card-body {
+    padding: 10px 2px 5px;
+  }
+  .word-garden .garden-card-body h3,
+  .word-garden .garden-card-body strong {
+    font-size: 16px;
+  }
+  .word-garden .garden-add-card {
+    padding: 9px;
+    min-height: 160px;
+    font-size: 14px;
+  }
+  .word-garden .garden-add-art {
+    width: 70px;
+    height: 58px;
+  }
+}
+@media (max-width: 440px) {
+  .word-garden .course-heading .actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .word-garden .course-heading .garden-command {
+    padding-inline: 6px;
+    font-size: 13px;
+  }
+  .word-garden .course-heading .garden-create {
+    grid-column: 1 / -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .word-garden .garden-card,
+  .word-garden .garden-add-card {
+    transition: none;
+  }
+}
+
+@keyframes garden-plant-sway {
+  0%, 100% { transform: rotate(0) scale(1.02); }
+  25% { transform: rotate(-3deg) scale(1.04); }
+  75% { transform: rotate(3deg) scale(1.04); }
+}

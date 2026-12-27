@@ -4,7 +4,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.security.MessageDigest;
 import java.util.HexFormat;
-import java.util.concurrent.TimeUnit;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -12,17 +13,14 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class SpeechService {
-  private final String python, script;
+  private static final Logger log = LoggerFactory.getLogger(SpeechService.class);
   private final Path cache;
+  private final EdgeTtsClient client;
   private final Object[] locks = new Object[8];
 
-  SpeechService(
-      @Value("${tts.python}") String python,
-      @Value("${tts.script}") String script,
-      @Value("${tts.cache}") String cache) {
-    this.python = python;
-    this.script = script;
+  SpeechService(@Value("${tts.cache}") String cache) {
     this.cache = Path.of(cache);
+    this.client = new EdgeTtsClient();
     java.util.Arrays.setAll(locks, i -> new Object());
   }
 
@@ -34,23 +32,10 @@ public class SpeechService {
       synchronized (locks[Math.floorMod(key.hashCode(), locks.length)]) {
         if (!Files.exists(file)) {
           Files.createDirectories(cache);
+          byte[] mp3 = client.synthesize(word);
           var tmp = Files.createTempFile(cache, "voice-", ".part");
           try {
-            Process proc =
-                new ProcessBuilder(python, script, tmp.toAbsolutePath().toString())
-                    .redirectError(ProcessBuilder.Redirect.INHERIT)
-                    .redirectOutput(ProcessBuilder.Redirect.DISCARD)
-                    .start();
-            try {
-              try (var input = proc.getOutputStream()) {
-                input.write(bytes);
-              }
-              if (!proc.waitFor(18, TimeUnit.SECONDS)
-                  || proc.exitValue() != 0
-                  || Files.size(tmp) == 0) throw new java.io.IOException("TTS unavailable");
-            } finally {
-              if (proc.isAlive()) proc.destroyForcibly().waitFor();
-            }
+            Files.write(tmp, mp3);
             Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING);
           } finally {
             Files.deleteIfExists(tmp);
@@ -60,6 +45,7 @@ public class SpeechService {
       }
     } catch (Exception ex) {
       if (ex instanceof InterruptedException) Thread.currentThread().interrupt();
+      log.warn("Speech synthesis failed: {}", ex.getMessage());
       throw new ResponseStatusException(
           HttpStatus.SERVICE_UNAVAILABLE, "Chưa tải được phát âm. Hãy thử nghe lại.");
     }
